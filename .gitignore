@@ -1,0 +1,6 @@
+.DS_Store
+.work/
+.hallmark/
+node_modules/
+__pycache__/
+dist/
