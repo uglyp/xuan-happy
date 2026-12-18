@@ -8,6 +8,7 @@ class BirthdayEffects {
   constructor(back, front, reducedMotion) {
     this.back = back.getContext('2d');
     this.front = front.getContext('2d');
+    this.surface = front;
     this.reducedMotion = reducedMotion;
     this.tasks = [];
     this.sprites = new Map();
@@ -20,24 +21,34 @@ class BirthdayEffects {
     this.heart = new Path2D('M0 7 C-17 -3 -5 -13 0 -6 C5 -13 17 -3 0 7Z');
     this.star = new Path2D('M0 -9 Q1 -1 8 0 Q1 1 0 9 Q-1 1 -8 0 Q-1 -1 0 -9Z');
     this.resize = () => {
-      this.width = front.clientWidth;
-      this.height = front.clientHeight;
+      const width = Math.max(1, front.clientWidth);
+      const height = Math.max(1, front.clientHeight);
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, 2200 / Math.max(width, height));
+      if (width === this.width && height === this.height && ratio === this.ratio) return;
+      this.width = width;
+      this.height = height;
+      this.ratio = ratio;
       this.unit = Math.min(this.width * .92, this.height, 1260);
-      const ratio = Math.min(window.devicePixelRatio || 1, 2, 2200 / Math.max(this.width, this.height));
       for (const ctx of [this.back, this.front]) {
         if (!ctx) continue;
-        ctx.canvas.width = Math.floor(this.width * ratio);
-        ctx.canvas.height = Math.floor(this.height * ratio);
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.canvas.width = Math.max(1, Math.floor(width * ratio));
+        ctx.canvas.height = Math.max(1, Math.floor(height * ratio));
+        ctx.setTransform(ctx.canvas.width / width, 0, 0, ctx.canvas.height / height, 0, 0);
       }
     };
     this.resize();
     window.addEventListener('resize', this.resize);
+    if (window.ResizeObserver) new ResizeObserver(this.resize).observe(front);
     this.tick = this.tick.bind(this);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.clear();
     });
     reducedMotion.addEventListener?.('change', () => this.clear());
+  }
+
+  position(clientX, clientY) {
+    const rect = this.surface.getBoundingClientRect();
+    return [(clientX - rect.left) / (rect.width || 1), (clientY - rect.top) / (rect.height || 1)];
   }
 
   // 光晕按颜色缓存，绘制每一帧时只改变大小和亮度。
@@ -82,12 +93,13 @@ class BirthdayEffects {
     }
   }
 
-  trace(x, y) {
+  trace(clientX, clientY) {
     if (this.reducedMotion.matches || document.hidden) return;
     const now = performance.now();
     const prev = this.pointer;
-    if (prev && (now - prev.time < 26 || Math.hypot(x-prev.x, y-prev.y) < 7)) return;
-    this.pointer = { x, y, time: now };
+    if (prev && (now - prev.time < 26 || Math.hypot(clientX-prev.x, clientY-prev.y) < 7)) return;
+    this.pointer = { x: clientX, y: clientY, time: now };
+    const [left, top] = this.position(clientX, clientY);
     const ctx = this.front;
     const color = randomItem(['#fff3bd', '#ff78ac', '#ffb736', '#ffffff']);
     const shape = Math.random() < .21 ? this.heart : this.star;
@@ -96,7 +108,7 @@ class BirthdayEffects {
     this.schedule(0, .62, (_, f) => {
       ctx.save();
       const k = (1-f)**.78;
-      ctx.translate(x+curl*f, y-32*f+12*f*f);
+      ctx.translate(this.width*left+curl*f, this.height*top-32*f+12*f*f);
       this.light(ctx,0,0,24*k,color,k*.65);
       ctx.rotate(f*curl*.14);
       ctx.scale(scale*k, scale*k);
@@ -107,15 +119,16 @@ class BirthdayEffects {
     });
   }
 
-  schedule(delay, duration, draw) {
-    if (this.reducedMotion.matches || document.hidden || !this.front || !this.back) return;
+  schedule(delay, duration, draw, stationary = false) {
+    if ((this.reducedMotion.matches && !stationary) || document.hidden || !this.front || !this.back) return;
     this.tasks.push({ start: performance.now() + delay * 1000, duration, draw });
     if (this.tasks.length > 42) this.tasks.shift();
     if (!this.frame) this.frame = requestAnimationFrame(this.tick);
   }
 
   tick(now) {
-    for (const ctx of [this.front, this.back]) ctx.clearRect(0, 0, this.width, this.height);
+    this.front.clearRect(0, 0, this.width, this.height);
+    if (!this.reducedMotion.matches) this.back.clearRect(0, 0, this.width, this.height);
     this.tasks = this.tasks.filter(task => {
       const time = (now - task.start) / 1000;
       if (time >= task.duration) return false;
@@ -136,6 +149,7 @@ class BirthdayEffects {
       ];
     };
     this.schedule(delay, duration + .4, (time) => {
+      const glowScale = Math.min(1, this.unit / 640);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       for (let k = 64; k >= 0; k--) {
@@ -148,8 +162,8 @@ class BirthdayEffects {
         const sy = y + jitter * Math.cos(17.33 * k + t * 4);
         this.light(ctx, sx, sy, (1 - fraction) * 7 + 2, tint, (1 - fraction) * .88);
         if (k === 0) {
-          this.light(ctx, x, y, 25, tint, .85);
-          this.light(ctx, x, y, 62, tint, .22);
+          this.light(ctx, x, y, 25 * glowScale, tint, .85);
+          this.light(ctx, x, y, 62 * glowScale, tint, .22);
         }
       }
       ctx.restore();
@@ -338,40 +352,57 @@ class BirthdayEffects {
     });
   }
 
-  sprinkle(x, y, hearts = false, delay = 0, bubble = null) {
+  sprinkle(left, top, hearts = false, delay = 0, bubble = null) {
     const ctx = this.front;
-    const sprinkles = Array.from({ length: hearts ? 16 : 11 }, (_, i) => ({
-      phase: (Math.random()+i)*2.4, tint: randomItem(hearts ? this.rose : this.gold),
-      scale: randomBetween(.32,1.14), distance: randomBetween(.45, 1), shape: hearts && i%2 ? this.heart : this.star
+    const stationary = this.reducedMotion.matches;
+    if (stationary && !hearts) return;
+    const sprinkles = Array.from({ length: stationary ? 1 : hearts ? 16 : 11 }, (_, index) => ({
+      phase: (Math.random()+index)*2.4,
+      tint: stationary ? '#ff4778' : randomItem(hearts ? this.rose : this.gold),
+      scale: randomBetween(.42,1.14), distance: randomBetween(.45, 1),
+      shape: hearts && (stationary || index%2) ? this.heart : this.star
     }));
-    this.schedule(delay, hearts ? 1.66 : .95, (_, f) => {
+    this.schedule(delay, stationary ? .54 : hearts ? 1.42 : .95, (_, progress) => {
+      const spread = stationary ? 0 : Math.min(this.unit*(hearts ? .13 : .16), hearts ? 120 : 147);
+      const inset = spread + 12;
+      const originX = this.width*left;
+      const originY = this.height*top;
+      const rise = hearts ? Math.min(this.unit*.17, 96) : 24;
+      const targetX = hearts ? Math.max(inset, Math.min(this.width-inset, originX)) : originX;
+      const targetY = hearts ? Math.max(inset, Math.min(this.height-inset, originY-(stationary ? 0 : rise))) : originY-rise;
+      const travel = stationary ? 1 : 1-(1-progress)**3;
+      const alpha = Math.sin(progress*Math.PI)**.59;
       ctx.save();
       if (bubble?.classList.contains('show')) {
         // 让爱心从对白后面飘过，保持文字清晰。
         const rect = bubble.getBoundingClientRect();
+        const canvas = this.surface.getBoundingClientRect();
+        const scaleX = this.width / canvas.width;
+        const scaleY = this.height / canvas.height;
+        const hole = [(rect.left-canvas.left)*scaleX, (rect.top-canvas.top)*scaleY, rect.width*scaleX, rect.height*scaleY];
         ctx.beginPath();
         ctx.rect(0, 0, this.width, this.height);
-        if (ctx.roundRect) ctx.roundRect(rect.x, rect.y, rect.width, rect.height, 22);
-        else ctx.rect(rect.x, rect.y, rect.width, rect.height);
+        if (ctx.roundRect) ctx.roundRect(...hole, 22);
+        else ctx.rect(...hole);
         ctx.clip('evenodd');
       }
-      for (const p of sprinkles) {
-        const d = (1-(1-f)**3)*Math.min(this.unit*.16,147)*p.distance;
-        const px = this.width*x + Math.cos(p.phase)*d;
-        const py = this.height*y + Math.sin(p.phase)*d - (hearts ? f*96 : f*24);
-        const a = Math.sin(f*Math.PI)**.59;
-        this.light(ctx,px,py,15,p.tint,.3*a);
+      for (const particle of sprinkles) {
+        const distance = travel*spread*particle.distance;
+        const px = originX + (targetX-originX)*travel + Math.cos(particle.phase)*distance;
+        const py = originY + (targetY-originY)*(hearts ? travel : progress) + Math.sin(particle.phase)*distance;
+        if (!stationary) this.light(ctx,px,py,15,particle.tint,.3*alpha);
         ctx.save();
-        ctx.globalAlpha = a;
+        ctx.globalAlpha = alpha;
         ctx.translate(px,py);
-        ctx.scale(a*p.scale,a*p.scale);
-        ctx.rotate(Math.sin(p.phase+f*3)*.53);
-        ctx.fillStyle = p.tint;
-        ctx.fill(p.shape);
+        const scale = stationary ? 1 : alpha*particle.scale;
+        ctx.scale(scale,scale);
+        if (!stationary) ctx.rotate(Math.sin(particle.phase+progress*3)*.53);
+        ctx.fillStyle = particle.tint;
+        ctx.fill(particle.shape);
         ctx.restore();
       }
       ctx.restore();
-    });
+    }, stationary);
   }
 
   send(x, y) {

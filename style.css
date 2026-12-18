@@ -168,6 +168,10 @@
   pointer-events: none;
   transition: transform 1.4s var(--ease-in-out);
   transform-origin: 50% 86%;
+  --wick-top: 24.25%;
+  --wick-one: 47.41%;
+  --wick-eight: 52.94%;
+  --flame-width: 2.05%;
   --phone-wick-top: 36.14%;
   --phone-wick-one: 46.64%;
   --phone-wick-eight: 53.80%;
@@ -278,25 +282,36 @@
   0%, 100% { transform: none; }
   50% { transform: rotate(var(--idle-lean)) scale(1.005,1.027); }
 }
-.flame {
+.wick {
   position: absolute;
-  bottom: 75.49%;
-  width: 2.05%;
-  height: 8.3%;
-  margin-inline-start: -1.025%;
+  top: var(--wick-top);
+  width: var(--flame-width);
+  aspect-ratio: 5 / 9;
+  transform: translate(-50%, -100%);
+}
+.wick.one { left: var(--wick-one); }
+.wick.eight { left: var(--wick-eight); }
+.flame, .flame::after {
+  position: absolute;
+  inset: 0;
+}
+.flame {
   transform-origin: center bottom;
+}
+.flame::after {
+  content: "";
   background: url("./assets/flame.webp") center bottom/100% 100% no-repeat;
-  filter: drop-shadow(0 -2px 4px var(--color-fire));
+  filter: drop-shadow(0 -1px 2px var(--color-fire));
 }
 .flame::before {
   content: "";
   position: absolute;
-  inset: 11% 18% 4%;
-  border-radius: 50%;
-  box-shadow: 0 0 17px 7px var(--color-glow);
+  inset: -76% -175% -34%;
+  background: radial-gradient(ellipse, var(--color-fire), var(--color-glow) 26%, transparent 69%);
+  opacity: .36;
+  transition: opacity var(--dimming) var(--ease-in-out);
 }
-.one { left: 47.41%; }
-.eight { left: 52.94%; }
+.candles[data-blown] .flame { opacity: 0; rotate: 71deg; scale: .15; }
 .hotspot {
   position: absolute;
   z-index: 4;
@@ -462,13 +477,16 @@
 @media (max-aspect-ratio: 1/1) {
   .party { --ground: 53%; --prop-width: min(105%, 92dvh); --headline: 79%; }
   .heading { top: 9.4%; }
-  .stage { aspect-ratio: 10/7.2; }
+  .stage {
+    aspect-ratio: 10/7.2;
+    --wick-top: var(--phone-wick-top);
+    --wick-one: var(--phone-wick-one);
+    --wick-eight: var(--phone-wick-eight);
+    --flame-width: 2.67%;
+  }
   .sky { background-image: url("./assets/phone-sky.webp"); }
   .dusk { background-image: url("./assets/phone-sky-dark.webp"); }
   .friend { left: var(--phone-x); top: var(--phone-bottom); width: var(--phone-size); }
-  .flame { width: 2.67%; margin-inline-start: -1.335%; bottom: calc(100% - var(--phone-wick-top)); }
-  .one { left: var(--phone-wick-one); }
-  .eight { left: var(--phone-wick-eight); }
   .cake { left: 30.5%; top: 44%; width: 38.8%; height: 42%; }
   .cake-mark { top: var(--phone-mark-top); font-size: 4.2cqw; }
   .cake-shadow { top: 86.5%; width: 47%; }
@@ -596,18 +614,11 @@
   transition-delay: 480ms;
 }
 .party:not([data-scene="day"]) .cake-mark { color: var(--color-ink); text-shadow: none; }
-.party[data-scene="wish"] .flame::before { box-shadow: 0 0 30px 20px var(--color-fire), 0 0 75px 40px var(--color-glow); }
+.party[data-scene="wish"] .flame::before { opacity: .83; }
 .party[data-scene="show"] .night-copy, .party[data-scene="show"] .controls { opacity: 0; }
 .party[data-scene="show"] .ensemble.evening { filter: brightness(.64); }
 .party[data-scene="show"] .friend-art { filter: brightness(.48) saturate(.87); }
-.party[data-scene="love"] .flame { visibility: hidden; }
-.party[data-scene="show"] .flame { animation: blow-out 360ms var(--ease-in) forwards; }
-.party[data-scene="show"] .eight { animation-delay: 110ms; }
 #blow[aria-pressed="true"] svg { transform: scale(calc(1 + var(--level, 0) * .3)); }
-@keyframes blow-out {
-  48% { transform: rotate(52deg) scale(.84, 1.06); }
-  100% { transform: rotate(71deg) scale(.15); opacity: 0; }
-}
 @media (prefers-reduced-motion: no-preference) {
   .bouquet img { animation: drift 4.5s ease-in-out infinite alternate; transform-origin: center 94%; }
   .bouquet.right img { animation-duration: 3.9s; animation-delay: -2.8s; }
@@ -616,7 +627,12 @@
   .title-heart { animation: heart-beat 2.4s ease-in-out infinite; }
   .title-heart.last { animation-delay: -.6s; }
   .flame { animation: flicker .48s ease-in-out infinite alternate; }
-  .flame.eight { animation-delay: -.29s; animation-duration: .61s; }
+  .wick.eight .flame { animation-delay: -.29s; animation-duration: .61s; }
+  .candles[data-blown] .flame {
+    animation-play-state: paused;
+    transition: opacity 360ms var(--ease-in), scale 360ms var(--ease-in), rotate 360ms var(--ease-out);
+  }
+  .candles[data-blown] .wick.eight .flame { transition-delay: 80ms; }
   .music[aria-pressed="true"] i { animation-name: playing; animation-duration: .46s; animation-direction: alternate; animation-iteration-count: infinite; }
   .garlands::before, .garlands::after { animation: sway 4.8s ease-in-out infinite alternate; transform-origin: 50% 0; }
   .garlands::after { animation-delay: -2.7s; }

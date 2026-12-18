@@ -13,6 +13,8 @@
   const breath = new BreathInput(sound, byId('blow'), byId('mic-info'), blow);
   const controlBar = party.querySelector('.controls');
   const stage = party.querySelector('.stage');
+  const candles = stage.querySelector('.candles');
+  const wicks = [...candles.querySelectorAll('.wick')];
   const friends = [...stage.querySelectorAll('.friend')];
   const sheets = new Map(friends.map(friend => [friend.dataset.friend, friend.querySelector('.friend-poses')]));
   const motion = new Map();
@@ -55,9 +57,13 @@
     timers.add(id);
   }
 
-  function center(el, y = .5) {
-    const rect = el.getBoundingClientRect();
-    return [(rect.x + rect.width / 2) / party.clientWidth, (rect.y + rect.height * y) / party.clientHeight];
+  function pointOn(element, vertical = .5) {
+    const {left, top, width, height} = element.getBoundingClientRect();
+    return effects.position(left + width / 2, top + height * vertical);
+  }
+
+  function tapPoint(event) {
+    return event.detail > 0 ? effects.position(event.clientX, event.clientY) : pointOn(event.currentTarget);
   }
 
   function loadMotion() {
@@ -182,18 +188,20 @@
     effects.clear();
     sound.notes([74, 78, 81, 86], .113);
     change('wish');
-    for (const [i, flame] of [...party.querySelectorAll('.flame')].entries()) {
-      effects.sprinkle(...center(flame), false);
-      effects.trail([i ? .92 : .08,.69], center(flame), 0,.84,i ? -.12 : .12,'#ffbe60');
+    for (const [index, wick] of wicks.entries()) {
+      const base = pointOn(wick, 1);
+      effects.sprinkle(...base);
+      effects.trail([index ? .92 : .08,.69], base, 0,.84,index ? -.12 : .12,'#ffbe60');
     }
   }
 
   function blow() {
     if (scene !== 'wish') return;
-    const wicks = Array.from(party.querySelectorAll('.flame'), el => center(el,.82));
+    const bases = wicks.map(wick => pointOn(wick, 1));
+    candles.setAttribute('data-blown', '');
     change('show');
     sound.breeze();
-    effects.celebrate(wicks, birthday.monogram);
+    effects.celebrate(bases, birthday.monogram);
     later(reduced.matches ? 50 : 955, () => sound.notes([69,74,78,81,86,90], .106,.064));
     later(reduced.matches ? 200 : 5370, () => change('love'));
   }
@@ -203,6 +211,7 @@
     timers.clear();
     effects.clear();
     nextFriend = 0;
+    candles.removeAttribute('data-blown');
     change('day');
     lightCandles();
     action.focus({ preventScroll: true });
@@ -266,7 +275,7 @@
   byId('kitty').addEventListener('click', event => {
     if (reduced.matches) return openGift();
     hideWhisper();
-    effects.sprinkle(...center(event.currentTarget,.55), true);
+    effects.sprinkle(...tapPoint(event), true);
     sound.notes([81,86,90], .09);
     if (!playFriend('kitty', openGift)) openGift();
   });
@@ -301,13 +310,13 @@
     });
   }
 
-  function celebrateFriend(friend, phrase, tune) {
+  function celebrateFriend(event, phrase, tune) {
     hideWhisper();
     const bubble = byId('whisper');
-    bubble.dataset.friend = friend.id;
+    bubble.dataset.friend = event.currentTarget.id;
     bubble.textContent = phrase;
     bubble.classList.add('show');
-    effects.sprinkle(...center(friend,.54), true, 0, bubble);
+    effects.sprinkle(...tapPoint(event), true, 0, bubble);
     sound.notes(tune,.09);
     talking = setTimeout(hideWhisper, 3400);
   }
@@ -315,7 +324,7 @@
   function greet(name, phrases, tune) {
     let line = 0;
     byId(name).addEventListener('click', event => {
-      celebrateFriend(event.currentTarget, phrases[line++ % phrases.length], tune);
+      celebrateFriend(event, phrases[line++ % phrases.length], tune);
       playFriend(name);
     });
   }
@@ -323,9 +332,8 @@
   greet('melody', birthday.melody, [86,90,93,90]);
 
   for (const bunch of party.querySelectorAll('[data-balloons]')) {
-    bunch.addEventListener('click', () => {
-      const [x,y] = center(bunch,.23);
-      effects.sprinkle(x, y, true);
+    bunch.addEventListener('click', event => {
+      effects.sprinkle(...tapPoint(event), true);
       sound.notes([78,81,86,90], .067);
       if (reduced.matches) return;
       bunch.animate([
@@ -351,10 +359,9 @@
   }, true);
   party.addEventListener('click', event => {
     if (event.target.closest('button')) return;
-    const x = event.clientX / party.clientWidth;
-    const y = event.clientY / party.clientHeight;
-    if (scene === 'day') effects.sprinkle(x, y, true);
-    else launch(x,y);
+    const point = tapPoint(event);
+    if (scene === 'day') effects.sprinkle(...point, true);
+    else launch(...point);
   });
   document.addEventListener('keydown', e => {
     if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
@@ -374,7 +381,7 @@
 
   function lightCandles() {
     if (reduced.matches || scene !== 'day' || document.hidden) return;
-    const [one, eight] = [...party.querySelectorAll('.flame')].map(el => center(el));
+    const [one, eight] = wicks.map(wick => pointOn(wick, 1));
     effects.trail([.08, .08], one, .1, 1.14, -.13, '#ffc036');
     effects.trail([.92, .08], eight, .24, 1.13, .13, '#ff75a4');
     effects.sprinkle(...one, false, 1.21);
@@ -383,7 +390,7 @@
 
   effects.decorate(party.querySelector('.stardust'));
   party.addEventListener('pointermove', event => {
-    if (event.isPrimary && scene !== 'show') effects.trace(event.clientX, event.clientY);
+    if (event.isPrimary && event.pointerType !== 'touch' && scene !== 'show') effects.trace(event.clientX, event.clientY);
   }, { passive: true });
   loadMotion();
   change('day');
