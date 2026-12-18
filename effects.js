@@ -244,27 +244,67 @@ class BirthdayEffects {
       const phi = fullTurn * (top ? k/41 : (k-41)/49);
       pts.push([.307 + (top ? .281 : .334)*Math.cos(phi), (top ? -.29 : .262) + (top ? .254 : .304)*Math.sin(phi)]);
     }
-    const seeds = pts.map(([x, y], i) => ({
-      x, y, color: randomItem(this.gold), wait: i/pts.length * .32,
+    this.lettering(pts, y, delay);
+  }
+
+  lettering(points, center, delay) {
+    const seeds = points.map(([horizontal, vertical], index) => ({
+      horizontal, vertical, color: randomItem(this.gold), wait: index/points.length * .32,
       phase: Math.random()*fullTurn, drift: randomBetween(-1,1), size: randomBetween(.69,1.26)
     }));
     const ctx = this.back;
-    this.schedule(delay, 2.37, (t) => {
+    this.schedule(delay, 2.37, (time) => {
       const scale = this.unit * .128;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      for (const p of seeds) {
-        const life = t-p.wait;
+      for (const seed of seeds) {
+        const life = time-seed.wait;
         if (life < 0) continue;
         const fly = Math.max(0, life - 1.27) ** 2;
-        const intensity = clamp01(life * 8) * clamp01((1.99-life)*2) * (.74 + .26*Math.cos(t*11+p.phase));
-        const x = this.width/2+scale*(p.x+fly*p.drift);
-        const h = this.height*y+scale*(p.y+fly*(1.6+p.drift));
-        this.light(ctx, x, h, p.size * Math.max(6,scale*.137), p.color, intensity);
-        this.light(ctx, x, h, p.size * Math.max(2,scale*.033), '#fffdea', intensity);
+        const intensity = clamp01(life * 8) * clamp01((1.93-life)*2) * (.74 + .26*Math.cos(time*11+seed.phase));
+        const left = this.width/2+scale*(seed.horizontal+fly*seed.drift);
+        const top = this.height*center+scale*(seed.vertical+fly*(1.6+seed.drift));
+        this.light(ctx, left, top, seed.size * Math.max(6,scale*.137), seed.color, intensity);
+        this.light(ctx, left, top, seed.size * Math.max(2,scale*.033), '#fffdea', intensity);
       }
       ctx.restore();
     });
+  }
+
+  dedication(monogram, delay = 0) {
+    const portrait = this.width < this.height;
+    const center = portrait ? .285 : .209;
+    if (this.reducedMotion.matches) {
+      const ctx = this.back;
+      if (!ctx) return;
+      ctx.save();
+      ctx.font = '760 ' + this.unit*.073 + 'px ' + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = '#ffbb48';
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = '#fff4c4';
+      ctx.fillText(monogram, this.width/2, this.height*(portrait ? .338 : .281));
+      ctx.restore();
+      return;
+    }
+    const stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 112;
+    const brush = stamp.getContext('2d');
+    if (!brush) return;
+    brush.font = '680 96px ' + getComputedStyle(document.body).fontFamily;
+    brush.textAlign = 'center';
+    brush.textBaseline = 'middle';
+    brush.fillText(monogram,56,56);
+    const pixels = brush.getImageData(0,0,112,112).data;
+    const points = [];
+    for (let row = 0; row < 112; row += 4) {
+      for (let column = 0; column < 112; column += 4) {
+        if (pixels[(row*112+column)*4+3] > 126) points.push([(column-56)/72,(row-56)/72]);
+      }
+    }
+    this.burst(.5,center,portrait ? .264 : .213,this.rose,delay,'heart');
+    this.lettering(points,center-.006,delay+.13);
   }
 
   confetti(delay = 0) {
@@ -351,27 +391,29 @@ class BirthdayEffects {
     this.burst(x,y,.16,shade,.61, Math.random()<.52 ? 'heart' : 'round');
   }
 
-  celebrate(wicks) {
+  celebrate(wicks, monogram) {
     this.clear();
     if (this.reducedMotion.matches) {
       this.burst(.18,.33,.142,this.gold);
       this.burst(.82,.33,.15,this.rose,0,'heart');
+      this.dedication(monogram);
       return;
     }
-    const center = this.width < this.height ? .29 : .27;
+    const center = this.width < this.height ? .285 : .209;
     const left = this.width < this.height ? .18 : .192;
     this.trail(wicks[0], [.5,center], .15,.94,-.22,this.gold[0]);
     this.trail(wicks[1], [.5,center], .29,.8,.22,this.gold[0]);
     this.burst(left,.26,.171,this.gold,.71);
     this.burst(1-left,.245,.174,this.violet,.896);
-    this.burst(.5,center,.243,this.rose,1.036,'heart');
-    this.eighteen(center,1.41);
+    this.burst(.5,center,this.width < this.height ? .264 : .213,this.rose,1.036,'heart');
+    this.eighteen(center,1.14);
+    this.dedication(monogram,3.04);
     this.burst(.094,.5,.127,this.rose,1.67);
     this.burst(.911,.476,.147,this.mint,1.93);
     this.burst(left+.063,.13,.114,this.violet,2.52);
     this.burst(.916-left,.122,.106,this.gold,2.74);
     this.burst(left,.34,.152,this.gold,3.82);
     this.burst(1-left,.33,.166,this.rose,4.01,'heart');
-    this.confetti(2.67);
+    this.confetti(4.32);
   }
 }

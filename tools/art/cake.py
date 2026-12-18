@@ -170,7 +170,11 @@ def cake():
     for j,t in enumerate(angles(14)):
         a = math.degrees(t)
         x,y = sin(t)*1.924,-cos(t)*1.924
-        heart(main,(x,y,.878),.375,pink if j%2==0 else ivory,(0,(-1)**j*7 if j else 0,a),depth=.46)
+        if j == 0:
+            for diameter,depth,mat in [(1.12,-1.954,gold),(1.01,-2.003,ivory)]:
+                heart(main,(0,depth,.93),diameter,mat,(-10,0,0),.16)
+            continue
+        heart(main,(x,y,.878),.375,pink if j%2==0 else ivory,(0,(-1)**j*7,a),depth=.46)
         for delta,r,z,mat in [(.211,.054,1.13,pearl),(.284,.041,.712,gold),(.116,.024,.58,ivory),(.363,.031,1.245,pale)]:
             ball(main,(1.937*sin(t+delta),-1.937*cos(t+delta),z),r,mat,n=16)
     original = berry(main)

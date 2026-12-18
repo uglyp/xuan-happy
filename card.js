@@ -5,7 +5,7 @@
   const dialog = document.getElementById('keepsake');
   const photo = new Image();
   photo.className = 'postcard';
-  photo.alt = '小兔和草莓蛋糕陪着你的十八岁生日信';
+  photo.alt = '邦尼兔、美乐蒂和 Hello Kitty 陪' + birthday.nickname + '过十八岁生日';
   const status = document.querySelector('.save-status');
   const link = dialog.querySelector('a');
   const font = '"Chiron GoRound TC", "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -34,11 +34,16 @@
 
   async function drawCard() {
     const picture = document.querySelector('.daylight').parentElement;
-    const [stage, sky, lights, flame] = await Promise.all([
+    const friendElements = [...document.querySelectorAll('.stage .friend')];
+    const [stage, sky, lights, flame, friends] = await Promise.all([
       loadImage(picture.querySelector('source').srcset),
       loadImage('assets/phone-sky.webp'),
       loadImage('assets/lights.webp'),
       loadImage('assets/flame.webp'),
+      Promise.all(friendElements.map(async element => ({
+        styles: getComputedStyle(element),
+        image: await loadImage(element.querySelector('.friend-still').src)
+      }))),
       document.fonts.ready
     ]);
     const canvas = document.createElement('canvas');
@@ -50,7 +55,12 @@
     const gap = 19;
     const body = rows.reduce((h, lines) => h + lines.length*leading + gap, 0);
     const w = canvas.width = 1080;
-    const h = canvas.height = 1160 + body;
+    const stageWidth = 1100;
+    const stageTop = 221;
+    const stageHeight = stageWidth * stage.naturalHeight / stage.naturalWidth;
+    const stageLeft = (w-stageWidth)/2;
+    const panelTop = Math.round(stageTop + stageHeight*.96 + 42);
+    const h = canvas.height = panelTop + 268 + body;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(sky, 0, 0, w, h);
     const paint = (src, x, y, width) => {
@@ -72,21 +82,56 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = '#8a354f';
     ctx.font = '760 49px ' + font;
-    ctx.fillText(document.getElementById('letter-title').textContent, 540, 293);
-    paint('.title-heart.first', 270, 244, 55);
-    paint('.title-heart.last', 758, 242, 55);
+    const title = document.getElementById('letter-title').textContent;
+    const halfTitle = Math.min(293, ctx.measureText(title).width / 2);
+    ctx.fillText(title, 540, 293, 586);
+    paint('.title-heart.first', 458-halfTitle, 244, 55);
+    paint('.title-heart.last', 567+halfTitle, 242, 55);
     paint('.bouquet.left img', -30, 246, 250);
     paint('.bouquet.right img', 815, 244, 275);
-    paint(stage, -78, 222, 1236);
-    for (const x of [.4742, .5516]) {
-      const pin = 1236*x-78;
-      const base = 222 + 1236*.63*.253;
+    const phone = (styles, property) => parseFloat(styles.getPropertyValue('--phone-' + property)) / 100;
+    function shade(x, y, radiusX, radiusY, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(radiusX, radiusY);
+      const gradient = ctx.createRadialGradient(0,0,0,0,0,1);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(1, '#b55f6e00');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    }
+    function drawFriend(friend) {
+      const size = stageWidth * phone(friend.styles, 'size');
+      const x = stageLeft + stageWidth * phone(friend.styles, 'x');
+      const y = stageTop + stageHeight * phone(friend.styles, 'bottom');
+      shade(x, y-size*.04, size*.34, size*.051, '#9f525b63');
+      paint(friend.image, x-size/2, y-size, size);
+    }
+    shade(w/2, stageTop+stageHeight*.84, stageWidth*.56, stageHeight*.27, '#efb2c4c9');
+    shade(w/2, stageTop+stageHeight*.86, stageWidth*.25, stageHeight*.058, '#9f525b72');
+    shade(stageLeft+stageWidth*.121, stageTop+stageHeight*.88, stageWidth*.085, stageHeight*.046, '#9f525b62');
+    const [bunny, melody, kitty] = friends;
+    drawFriend(bunny);
+    drawFriend(melody);
+    paint(stage, stageLeft, stageTop, stageWidth);
+    drawFriend(kitty);
+    const stageStyles = getComputedStyle(document.querySelector('.stage'));
+    ctx.save();
+    ctx.font = '870 48px ' + font;
+    ctx.fillStyle = '#c01d50';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(birthday.monogram, w/2, stageTop + stageHeight * phone(stageStyles, 'mark-top'));
+    ctx.restore();
+    for (const wick of ['wick-one', 'wick-eight']) {
+      const pin = stageLeft + stageWidth * phone(stageStyles, wick);
+      const base = stageTop + stageHeight * phone(stageStyles, 'wick-top');
       const glow = ctx.createRadialGradient(pin, base-30, 0, pin, base-30, 63);
       glow.addColorStop(0, '#ffad24ca');
       glow.addColorStop(1, '#ffb73800');
       ctx.fillStyle = glow;
       ctx.fillRect(pin-64,base-94,128,128);
-      paint(flame, pin-18, base-65, 36);
+      paint(flame, pin-16, base-57, 32);
     }
 
     ctx.save();
@@ -95,7 +140,7 @@
     ctx.shadowOffsetY = 13;
     ctx.shadowBlur = 37;
     ctx.beginPath();
-    ctx.roundRect(49, 892, w-98, h-958, 45);
+    ctx.roundRect(49, panelTop, w-98, h-panelTop-66, 45);
     ctx.fill();
     ctx.restore();
     ctx.save();
@@ -104,15 +149,15 @@
     ctx.setLineDash([8, 12]);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.roundRect(69, 912, w-138, h-998, 32);
+    ctx.roundRect(69, panelTop+20, w-138, h-panelTop-106, 32);
     ctx.stroke();
     ctx.restore();
-    paint('.mail', 463, 850, 154);
+    paint('.mail', 463, panelTop-42, 154);
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#653647';
     ctx.font = '500 39px ' + font;
-    let y = 1020;
+    let y = panelTop+128;
     for (const lines of rows) {
       for (const line of lines) {
         ctx.fillText(line, 125, y, 839);
@@ -126,6 +171,15 @@
     const nameWidth = Math.min(ctx.measureText(birthday.signature).width, 725);
     paint('.title-heart.first', 895-nameWidth, y-41, 47);
     ctx.fillText(birthday.signature, 956, y, 725);
+    if (nameWidth < 461) {
+      let left = 130;
+      for (const [friend, height] of [['bunny',99],['melody',124],['kitty',83]]) {
+        const portrait = document.querySelector('[data-portrait="' + friend + '"]');
+        const width = height * portrait.naturalWidth / portrait.naturalHeight;
+        paint(portrait,left,y+29-height,width);
+        left += width+4;
+      }
+    }
     return new Promise((resolve, reject) => {
       canvas.toBlob(blob => {
         if (blob) resolve(URL.createObjectURL(blob));

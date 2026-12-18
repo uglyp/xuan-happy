@@ -1,14 +1,14 @@
-"""给生日派对缝一只会抱着爱心的白绒兔。"""
+"""抱着爱心的长耳邦尼兔。"""
 from studio import *
 from scipy.interpolate import CubicSpline
 
-fleece = material('fff7ed',.74,bump=.72,cloth=.32)
-fluff = material('fff6ec',.76,cloth=.18)
+fleece = material('f4e8d6',.72,bump=.59,cloth=.32)
+fluff = material('fff3e3',.76,cloth=.22)
 petal = material('ffacc2',.64,bump=.51,cloth=.32)
 cheek = material('ff759c',.63,bump=.4,cloth=.15)
-pillow = material('f93360',.51,cloth=.25,bump=.32)
+pillow = material('eb547c',.55,cloth=.28,bump=.32)
 embroider = material('522833',.7,cloth=.12,bump=.18)
-nose = material('c46461',.41,bump=.3)
+nose = material('d59a97',.58,bump=.41,cloth=.12)
 pupil = material('371c22',.2,gloss=.37)
 catchlight = material('fffaea',.25,shine=.58 if not night else .13)
 ribbon = material('fd487b',.34,.085,.16,bump=.1,cloth=.12)
@@ -82,29 +82,21 @@ def bow(parent,loc,mat=ribbon,size=1,rot=(0,0,0),brooch=None):
     return obj
 
 def ear(root,side):
-    center = group('耳朵',(.524*side,0,.776),root,(-4 if side>0 else 6,side*(16 if side>0 else 28),side*8))
-    def pos(phi,t,inside=False):
-        u = sin(phi)
-        s = cos(phi)**.91
-        z = (.475 if side>0 else .407) + u*(.872 if side>0 else .765)
-        rx = (.336 if side>0 else .37)*s*(1+.108*u)
-        ry = .276*s
-        x = rx*cos(t)+side*.097*(u+.1)**2
-        y = ry*sin(t)
-        if side<0:
-            y -= .28*max(0,u)**2
-        if inside:
-            y -= .017*s
-        elif y<0:
-            y += .059*(-sin(t))**6*s
-        return (x,y,z)
-    ext = surface('兔耳',[[pos(p,t) for t in angles(72)] for p in np.linspace(-1.57,1.57,55)],fleece,center)
-    cover(ext,length=.047,density=4000)
-    patch = []
-    for u in np.linspace(-1.567,1.567,46):
-        patch.append([pos(.818*sin(u)+.116,1.5*pi+.616*v*cos(u)**.94,True) for v in np.linspace(-1,1,29)])
-    inside = surface('粉耳窝',patch,petal,center,closed=False)
-    cover(inside,petal,.023,4800,.4)
+    root_joint = group('耳朵',(.72*side,-.04,.62),root)
+    profile = CubicSpline(np.linspace(0,1,8), [
+        (.62,-.46,-2.05,.002), (.67,-.42,-1.95,.25), (.63,-.33,-1.58,.34),
+        (.57,-.235,-1.01,.328), (.48,-.16,-.45,.293), (.33,-.09,-.095,.275),
+        (.12,-.07,.046,.222), (-.18,.01,-.09,.005)
+    ])
+    rings = []
+    for step in np.linspace(0,1,64):
+        offset,depth,height,radius = profile(step)
+        dx,_,dz,_ = profile(step,1)
+        tilt = math.atan2(dx,dz)
+        rings.append([((offset+radius*cos(angle)*cos(tilt))*side, depth+.80*radius*sin(angle),
+                       height-radius*cos(angle)*sin(tilt)) for angle in angles(56)])
+    ext = surface('垂耳',rings,fleece,root_joint,invert=side<0)
+    cover(ext,length=.061,density=4900)
 
 def rabbit():
     toy = group('小绒兔')
@@ -119,20 +111,21 @@ def rabbit():
         heart(foot,(0,-.441,.042),.251,petal,(-12,0,0),.38)
         for j in [-1,0,1]:
             ball(foot,(j*.114,-.383,.205-.031*abs(j)),(.043,.018,.054),petal,(-28,0,j*13),n=16)
-    # 双手围着一颗绒布心。
-    cushion = heart(toy,(.052,-.812,1.026),1.153,pillow,(0,5,0),.564)
-    cover(cushion,pillow,.021,2600,.3)
+    cushion = heart(toy,(.022,-.913,1.163),1.13,pillow,(0,-5,0),.564,name='爱心抱枕')
+    cover(cushion,pillow,.025,2800,.3)
     for s in [-1,1]:
-        arm = ball(toy,(.575*s,-.793,1.064),(.239,.231,.415),fleece,(-28,s*48,-s*24),n=52,skew=-.14)
-        cover(arm,length=.047)
-    head = group('团子脸',(0,0,2.072),toy,(-8,-6,2))
+        shoulder = group('抱抱的手',(.65*s,-.38,1.48),toy)
+        arm = ball(shoulder,(-.12*s,-.44,-.26),(.248,.237,.411),
+                   fleece,(-37,s*38,-s*23),n=56,skew=-.14)
+        cover(arm,length=.048)
+    head = group('团子脸',(0,0,2.072),toy,(-8,-5,2))
     for side in [-1,1]:
         ear(head,side)
     # 略扁的轮廓和下半张脸的圆润曲线。
-    rx,ry,rz = 1.177,.916,.981
+    rx,ry,rz = 1.087,.932,1.006
     power,skew = .929,-.078
     face = ball(head,(0,0,0),(rx,ry,rz),fleece,n=112,power=power,skew=skew)
-    cover(face,length=.042,density=5890,curl=.46)
+    cover(face,length=.055,density=5890,curl=.46)
     def front(x,z,offset=0):
         s = math.copysign(abs(z/rz)**(1/power),z)
         w = (1-s*s)**(power/2)*(1+s*skew)
@@ -140,16 +133,16 @@ def rabbit():
     for s in [-1,1]:
         x,z = .454*s,.004
         eye = group('纽扣眼睛',front(x,z,.035),head,(-4,0,s*17))
-        if 'smile' in sys.argv or 'motion' in sys.argv:
-            line = [front(x+j*.115,z+.056-.092*j*j,.064) for j in np.linspace(-1,1,9)]
-            stitch = group('笑眼',parent=head)
-            cord(stitch,line,.027,embroider)
-            for point in [line[0],line[-1]]:
-                ball(stitch,point,.027,embroider,n=12)
-        if 'smile' not in sys.argv:
-            ball(eye,(0,0,0),(.108,.075,.135),pupil,n=48)
-            ball(eye,(-.026,-.071,.055),(.029,.011,.03),catchlight,(-14,0,-14),n=24)
-            ball(eye,(.043,-.055,-.05),(.011,.009,.011),catchlight,n=12)
+        line = [front(x+j*.106,z+.052-.073*j*j,.059) for j in np.linspace(-1,1,9)]
+        stitch = group('笑眼',parent=head)
+        cord(stitch,line,.024,embroider)
+        for point in [line[0],line[-1]]:
+            ball(stitch,point,.024,embroider,n=12)
+        for thread in stitch.children:
+            thread.hide_render = True
+        ball(eye,(0,0,0),(.101,.061,.121),pupil,n=48)
+        ball(eye,(-.022,-.057,.044),(.023,.010,.025),catchlight,(-14,0,-14),n=24)
+        ball(eye,(.035,-.051,-.045),(.010,.008,.010),catchlight,n=12)
         # 腮红贴着脸颊的弧度，越靠近边缘越淡。
         x,z = .707*s,-.212
         rings = []
@@ -159,14 +152,13 @@ def rabbit():
         cover(blush,petal,.017,5700)
         for shift in [-.044,.036]:
             ball(head,front(x+shift,z+.011,.065),(.015,.015,.035),lightpink,(0,29,s*25),n=20)
-    ball(head,front(0,-.077,.056),(.087,.057,.059),nose,n=48,skew=.24)
-    ball(head,front(-.017,-.047,.099),(.019,.011,.01),pale_glow,n=12)
+    ball(head,front(0,-.077,.067),(.126,.075,.079),nose,n=48,skew=.38)
+    ball(head,front(-.023,-.052,.135),(.024,.011,.012),pale_glow,n=12)
     for s in [-1,1]:
-        line = [front(.139*s*x,-.154-.061*math.sin(pi*x),.059) for x in [0,.12,.29,.5,.7,.86,1]]
-        cord(head,line,.018,embroider)
-        ball(head,line[-1],.018,embroider,n=12)
-    cord(head,[front(0,-.082,.057),front(0,-.156,.059)],.018,embroider)
-    bow(head,(-.855,-.41,.826),ribbon,.896,(0,-24,-13),golden)
+        line = [front(.142*s*x,-.19-.05*math.sin(pi*x),.076) for x in [0,.12,.29,.5,.7,.86,1]]
+        cord(head,line,.017,embroider)
+        ball(head,line[-1],.017,embroider,n=12)
+    cord(head,[front(0,-.082,.068),front(0,-.19,.076)],.017,embroider)
     return toy
 
 pale_glow = material('ffb4b5',.35)

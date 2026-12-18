@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ffd4e1">
-  <meta name="description" content="送给最喜欢的女孩一场云朵上的十八岁生日派对。抱抱小兔，许个心愿，收下这一晚的烟花。">
-  <title>宝贝，十八岁生日快乐！</title>
+  <meta name="description" content="邦尼兔、美乐蒂和 Hello Kitty 陪你过十八岁生日。点开礼盒，读一读藏在蝴蝶结里的 18 句悄悄话。">
+  <title>轩轩，十八岁生日快乐！</title>
   <link rel="icon" type="image/webp" href="assets/love.webp">
   <link rel="stylesheet" href="style.css">
   <script defer src="wishes.js"></script>
@@ -59,36 +59,55 @@
         <svg class="glint c" aria-hidden="true"><use href="#spark-icon"/></svg>
         <svg class="glint d" aria-hidden="true"><use href="#spark-icon"/></svg>
       </h1>
-      <p class="subtitle"><span id="greeting">宝贝，18 岁生日快乐！</span></p>
+      <p class="subtitle"><span id="greeting">轩轩，18 岁生日快乐！</span></p>
     </div>
     <div class="night-copy" aria-live="polite">
       <h2 id="scene-title"></h2>
       <p id="scene-subtitle"></p>
     </div>
     <div class="stage">
+      <div class="stage-floor" aria-hidden="true"></div>
+      <div class="cake-shadow" aria-hidden="true"></div>
+      <div class="gift-shadow" aria-hidden="true"></div>
+      <div class="friend" data-friend="bunny">
+        <div class="friend-shadow" aria-hidden="true"></div>
+        <div class="friend-art" aria-hidden="true">
+          <img class="friend-still" src="assets/bunny-still.webp" alt="">
+          <img class="friend-poses" data-src="assets/bunny-motion.webp" alt="">
+        </div>
+        <button type="button" class="friend-touch" aria-label="抱抱邦尼兔" id="bunny"></button>
+      </div>
+      <div class="friend" data-friend="melody">
+        <div class="friend-shadow" aria-hidden="true"></div>
+        <div class="friend-art" aria-hidden="true">
+          <img class="friend-still" src="assets/melody-still.webp" alt="">
+          <img class="friend-poses" data-src="assets/melody-motion.webp" alt="">
+        </div>
+        <button type="button" class="friend-touch" aria-label="让美乐蒂转风车" id="melody"></button>
+      </div>
       <picture>
         <source media="(max-aspect-ratio: 1/1)" srcset="assets/phone-day.webp">
-        <img class="ensemble daylight" src="assets/wide-day.webp" alt="抱着爱心的绒毛小兔，插着 18 岁蜡烛的草莓奶油蛋糕，以及系着粉色蝴蝶结的生日礼物" width="2828" height="1273" fetchpriority="high">
+        <img class="ensemble daylight" src="assets/wide-day.webp" alt="邦尼兔、美乐蒂和 Hello Kitty 围着一座点亮 18 岁蜡烛的草莓蛋糕" width="2198" height="989" fetchpriority="high">
       </picture>
       <picture aria-hidden="true">
         <source media="(max-aspect-ratio: 1/1)" srcset="assets/phone-wish.webp">
-        <img class="ensemble evening" src="assets/wide-wish.webp" alt="" width="2828" height="1273" fetchpriority="low">
-      </picture>
-      <picture class="smile" aria-hidden="true">
-        <source media="(max-aspect-ratio: 1/1)" srcset="assets/phone-smile.webp">
-        <img width="340" height="201" src="assets/wide-smile.webp" alt="">
-      </picture>
-      <picture class="turn" aria-hidden="true">
-        <source media="(max-aspect-ratio: 1/1)" srcset="assets/phone-turn.webp">
-        <img src="assets/wide-turn.webp" alt="" fetchpriority="low">
+        <img class="ensemble evening" src="assets/wide-wish.webp" alt="" width="2198" height="989" fetchpriority="low">
       </picture>
       <div class="candles" aria-hidden="true">
         <span class="flame one"></span>
         <span class="flame eight"></span>
       </div>
-      <button type="button" class="hotspot bunny" aria-label="摸摸小兔" id="bunny"></button>
+      <span class="cake-mark" aria-hidden="true">轩</span>
       <button type="button" class="hotspot cake" aria-label="对着蛋糕许愿" id="cake"></button>
-      <button type="button" class="hotspot gift" aria-label="打开礼盒里的悄悄话" id="gift"></button>
+      <div class="friend" data-friend="kitty">
+        <div class="friend-shadow" aria-hidden="true"></div>
+        <div class="friend-art" aria-hidden="true">
+          <img class="friend-still" src="assets/kitty-still.webp" alt="">
+          <img class="friend-poses" data-src="assets/kitty-motion.webp" alt="">
+        </div>
+        <button type="button" class="friend-touch" aria-label="和 Hello Kitty 打招呼，读悄悄话" id="kitty" aria-haspopup="dialog" aria-controls="surprise"></button>
+      </div>
+      <button type="button" class="hotspot gift" aria-label="拆开礼盒，读悄悄话" id="gift" aria-haspopup="dialog" aria-controls="surprise"></button>
       <p role="status" id="whisper" class="whisper"></p>
     </div>
     <div class="controls">
@@ -96,7 +115,7 @@
         <svg aria-hidden="true"><use href="#wand-icon"/></svg>
         <span>许个愿吧</span>
       </button>
-      <p class="hint" id="hint"><svg aria-hidden="true"><use href="#tap-icon"/></svg>点点小兔、蛋糕和礼盒，都会有惊喜</p>
+      <p class="hint" id="hint"><svg aria-hidden="true"><use href="#tap-icon"/></svg>点点三位朋友，看看它们会做什么</p>
       <button class="quiet" id="blow" type="button" hidden>
         <svg aria-hidden="true"><use href="#mic-icon"/></svg>
         <span>试试对着麦克风吹气</span>
@@ -119,8 +138,12 @@
   </main>
   <dialog id="surprise" class="popup" aria-labelledby="secret-heading">
     <div class="note">
-      <img class="box-art" src="assets/box.webp" alt="" width="376" height="411">
-      <h2 id="secret-heading">送给你的 18 句悄悄话</h2>
+      <div class="portraits">
+        <img src="assets/kitty.webp" alt="Hello Kitty" data-portrait="kitty">
+        <img src="assets/bunny.webp" alt="邦尼兔" data-portrait="bunny" hidden>
+        <img src="assets/melody.webp" alt="美乐蒂" data-portrait="melody" hidden>
+      </div>
+      <h2 id="secret-heading">给轩轩的 18 句悄悄话</h2>
       <p id="secret-message" aria-live="polite"></p>
       <div class="note-nav">
         <button class="round" type="button" id="prev" aria-label="上一句"><svg aria-hidden="true"><use href="#back-icon"/></svg></button>
@@ -132,8 +155,10 @@
   </dialog>
   <dialog id="letter" class="popup" aria-labelledby="letter-title">
     <article class="paper">
-      <img class="mail" src="assets/envelope.webp" alt="" width="579" height="380">
-      <h2 id="letter-title">写给十八岁的你</h2>
+      <div class="letter-art" aria-hidden="true">
+        <img class="mail" src="assets/envelope.webp" alt="" width="579" height="380">
+      </div>
+      <h2 id="letter-title">写给十八岁的轩轩</h2>
       <div class="prose" id="prose"></div>
       <div class="signature"><img src="assets/love.webp" alt="" width="197" height="195"><span id="signature"></span></div>
       <button class="primary save" id="save" type="button">
@@ -145,7 +170,7 @@
     <button type="button" class="close" aria-label="收好这封信" data-close autofocus><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
   </dialog>
   <dialog id="keepsake" class="popup" aria-label="十八岁生日纪念卡">
-    <a class="primary save" download="写给十八岁的你.png">
+    <a class="primary save" download="写给十八岁的轩轩.png">
       <svg aria-hidden="true"><use href="#save-icon"/></svg>
       下载生日卡
     </a>

@@ -5,7 +5,7 @@
   const action = byId('action');
   const gift = byId('surprise');
   const letter = byId('letter');
-  const bunny = byId('bunny');
+  const portraits = [...gift.querySelectorAll('[data-portrait]')];
   const cake = byId('cake');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const sound = new BirthdaySound(byId('song'), byId('music'));
@@ -13,20 +13,33 @@
   const breath = new BreathInput(sound, byId('blow'), byId('mic-info'), blow);
   const controlBar = party.querySelector('.controls');
   const stage = party.querySelector('.stage');
-  const poses = stage.querySelector('.turn img');
+  const friends = [...stage.querySelectorAll('.friend')];
+  const sheets = new Map(friends.map(friend => [friend.dataset.friend, friend.querySelector('.friend-poses')]));
+  const motion = new Map();
+  const frames = Array.from({length: 16}, (_, frame) => ({
+    transform: 'translate(' + (-25*(frame%4)) + '%, ' + (-25*Math.floor(frame/4)) + '%)',
+    easing: 'steps(1, end)'
+  }));
   const timers = new Set();
   let scene = 'day';
-  let line = 0;
   let note = 0;
   let talking;
-  let smile;
   let lastTap = 0;
   let idleTimer;
-  let turning;
+  let nextFriend = 0;
 
   document.documentElement.classList.add('js');
   document.title = birthday.nickname + '，十八岁生日快乐！';
   byId('greeting').textContent = birthday.nickname + '，18 岁生日快乐！';
+  stage.querySelector('.cake-mark').textContent = birthday.monogram;
+  byId('letter-title').textContent = '写给十八岁的' + birthday.nickname;
+  byId('keepsake').querySelector('a').download = byId('letter-title').textContent + '.png';
+  byId('secret-heading').textContent = '给' + birthday.nickname + '的 ' + birthday.notes.length + ' 句悄悄话';
+  for (const portrait of portraits) {
+    const copy = portrait.cloneNode();
+    copy.hidden = false;
+    letter.querySelector('.letter-art').append(copy);
+  }
   byId('signature').textContent = birthday.signature;
   for (const words of [birthday.nickname + '，', ...birthday.letter]) {
     const p = document.createElement('p');
@@ -47,28 +60,48 @@
     return [(rect.x + rect.width / 2) / party.clientWidth, (rect.y + rect.height * y) / party.clientHeight];
   }
 
-  // 每一帧都是在同一个三维舞台上拍的，只在转头时替换这一小片画面。
-  function turnToYou(hug = false) {
-    if (scene !== 'day' || reduced.matches || document.hidden || gift.open ||
-        !poses.complete || !poses.naturalWidth || !poses.animate) return;
-    if (turning && !hug) return;
-    turning?.cancel();
-    const last = hug ? 15 : 7;
-    const frames = Array.from({length: last + 1}, (_, i) => i);
-    const hold = Array(hug ? 14 : 4).fill(last);
-    const path = [...frames, ...hold, ...frames.reverse()];
-    stage.classList.add('turning');
-    turning = poses.animate(path.map(frame => ({
-      transform: 'translate(' + (-25*(frame%4)) + '%, ' + (-25*Math.floor(frame/4)) + '%)',
-      easing: 'steps(1, end)'
-    })), {duration: path.length * (hug ? 31 : 58)});
-    turning.onfinish = stopTurn;
+  function loadMotion() {
+    if (reduced.matches) return;
+    for (const sheet of sheets.values()) {
+      if (!sheet.hasAttribute('src')) sheet.src = sheet.dataset.src;
+    }
   }
 
-  function stopTurn() {
-    turning?.cancel();
-    turning = null;
-    stage.classList.remove('turning');
+  function stopMotion(name) {
+    motion.get(name)?.cancel();
+    motion.delete(name);
+    sheets.get(name).closest('.friend').classList.remove('is-moving');
+  }
+
+  function stopAllMotion() {
+    for (const name of motion.keys()) stopMotion(name);
+  }
+
+  function playFriend(name, after) {
+    const sheet = sheets.get(name);
+    if (reduced.matches || document.hidden || !sheet.animate) return false;
+    stopMotion(name);
+    const friend = sheet.closest('.friend');
+    let animation;
+    if (sheet.complete && sheet.naturalWidth) {
+      animation = sheet.animate(frames, {duration: name === 'melody' ? 1360 : 1110});
+      friend.classList.add('is-moving');
+    } else if (after || name !== 'kitty') {
+      animation = friend.querySelector('.friend-still').animate([
+        {transform: 'none'},
+        {transform: 'translateY(-3%) rotate(-4deg)'},
+        {transform: 'none'}
+      ], {duration: 490, easing: 'ease-in-out'});
+    } else {
+      return false;
+    }
+    motion.set(name, animation);
+    animation.onfinish = () => {
+      if (motion.get(name) !== animation) return;
+      stopMotion(name);
+      after?.();
+    };
+    return true;
   }
 
   function idle(first = false) {
@@ -76,9 +109,12 @@
     if (document.hidden || reduced.matches) return;
     if (scene === 'day') {
       idleTimer = setTimeout(() => {
-        turnToYou(first || Math.random() < .33);
+        if (!gift.open && !letter.open && !motion.size && !byId('whisper').classList.contains('show')) {
+          const name = friends[nextFriend++ % friends.length].dataset.friend;
+          playFriend(name);
+        }
         idle();
-      }, first ? 1100 : randomBetween(3800, 6900));
+      }, first ? 1380 : randomBetween(2650, 3950));
     } else if (scene === 'love') {
       idleTimer = setTimeout(() => {
         if (!letter.open && !gift.open) effects.encore();
@@ -87,23 +123,24 @@
     }
   }
 
-  document.addEventListener('visibilitychange', () => idle());
-  reduced.addEventListener?.('change', () => {
-    stopTurn();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopAllMotion();
     idle();
   });
-  matchMedia('(max-aspect-ratio: 1/1)').addEventListener?.('change', stopTurn);
+  reduced.addEventListener?.('change', () => {
+    stopAllMotion();
+    loadMotion();
+    idle();
+  });
 
   function hideWhisper() {
     clearTimeout(talking);
-    clearTimeout(smile);
-    stage.classList.remove('hug');
     byId('whisper').classList.remove('show');
   }
 
   function change(next) {
     hideWhisper();
-    stopTurn();
+    stopAllMotion();
     breath.stop();
     scene = next;
     party.dataset.scene = next;
@@ -112,7 +149,7 @@
     const show = scene === 'show';
     const finale = scene === 'love';
     idle(day);
-    const title = wishing ? '在心里许个愿吧' : finale ? '十八岁，生日快乐！' : '';
+    const title = wishing ? '在心里许个愿吧' : finale ? birthday.nickname + '，生日快乐！' : '';
     byId('scene-title').textContent = title;
     byId('scene-subtitle').textContent = wishing ? '闭上眼睛，想好了就吹灭蜡烛' : finale ? '往后的每一年，都想陪你吹蜡烛。' : '';
     byId('hint').hidden = !day;
@@ -128,8 +165,16 @@
     action.setAttribute('aria-label', label);
     action.setAttribute('aria-describedby', day ? 'hint' : 'scene-subtitle');
     action.querySelector('use').setAttribute('href', day ? '#wand-icon' : wishing ? '#wind-icon' : '#letter-icon');
-    cake.setAttribute('aria-label', day ? '对着蛋糕许愿' : wishing ? '吹灭生日蜡烛' : '再放一朵烟花');
-    if (finale) action.focus({ preventScroll: true });
+    cake.setAttribute('aria-label', day ? '对着写有「' + birthday.monogram + '」的蛋糕许愿' :
+      wishing ? '吹灭生日蜡烛' : '再放一次名字烟花');
+    if (finale) {
+      action.focus({ preventScroll: true });
+      friends.forEach((friend, index) => later(180+270*index, () => {
+        if (scene === 'love' && !gift.open && !letter.open && !motion.has(friend.dataset.friend)) {
+          playFriend(friend.dataset.friend);
+        }
+      }));
+    }
   }
 
   function wish() {
@@ -148,15 +193,16 @@
     const wicks = Array.from(party.querySelectorAll('.flame'), el => center(el,.82));
     change('show');
     sound.breeze();
-    effects.celebrate(wicks);
+    effects.celebrate(wicks, birthday.monogram);
     later(reduced.matches ? 50 : 955, () => sound.notes([69,74,78,81,86,90], .106,.064));
-    later(reduced.matches ? 200 : 4070, () => change('love'));
+    later(reduced.matches ? 200 : 5370, () => change('love'));
   }
 
   function reset() {
     timers.forEach(clearTimeout);
     timers.clear();
     effects.clear();
+    nextFriend = 0;
     change('day');
     lightCandles();
     action.focus({ preventScroll: true });
@@ -166,7 +212,8 @@
     const n = birthday.notes.length;
     byId('secret-message').textContent = birthday.notes[note];
     byId('counter').textContent = (note+1) + ' / ' + n;
-    byId('secret-heading').textContent = '送给你的 ' + n + ' 句悄悄话';
+    const current = birthday.envelopes[note] || 'bunny';
+    for (const portrait of portraits) portrait.hidden = portrait.dataset.portrait !== current;
   }
 
   function flip(direction) {
@@ -183,6 +230,7 @@
 
   function open(dialog) {
     hideWhisper();
+    stopAllMotion();
     if (breath.active) breath.stop();
     sound.soft = true;
     sound.updateVolume();
@@ -199,14 +247,28 @@
 
   action.addEventListener('click', main);
   cake.addEventListener('click', () => {
-    if (scene === 'love') launch(.5,.32);
-    else main();
+    if (scene !== 'love') return main();
+    effects.clear();
+    if (!reduced.matches) {
+      change('show');
+      later(2370, () => change('love'));
+    }
+    effects.dedication(birthday.monogram);
+    sound.notes([78,81,86,90,93],.105);
   });
   byId('back').addEventListener('click', reset);
   byId('replay').addEventListener('click', reset);
-  byId('gift').addEventListener('click', () => {
+  function openGift() {
     noteText();
     open(gift);
+  }
+  byId('gift').addEventListener('click', openGift);
+  byId('kitty').addEventListener('click', event => {
+    if (reduced.matches) return openGift();
+    hideWhisper();
+    effects.sprinkle(...center(event.currentTarget,.55), true);
+    sound.notes([81,86,90], .09);
+    if (!playFriend('kitty', openGift)) openGift();
   });
   byId('prev').addEventListener('click', () => flip(-1));
   byId('next').addEventListener('click', () => flip(1));
@@ -239,20 +301,26 @@
     });
   }
 
-  bunny.addEventListener('click', () => {
+  function celebrateFriend(friend, phrase, tune) {
     hideWhisper();
     const bubble = byId('whisper');
-    bubble.textContent = birthday.bunny[line++ % birthday.bunny.length];
+    bubble.dataset.friend = friend.id;
+    bubble.textContent = phrase;
     bubble.classList.add('show');
-    if (scene === 'day') {
-      stage.classList.add('hug');
-      turnToYou(true);
-    }
-    effects.sprinkle(...center(bunny,.535), true, 0, bubble);
-    sound.notes([81,86,90],.09);
-    smile = setTimeout(() => stage.classList.remove('hug'), 1200);
+    effects.sprinkle(...center(friend,.54), true, 0, bubble);
+    sound.notes(tune,.09);
     talking = setTimeout(hideWhisper, 3400);
-  });
+  }
+
+  function greet(name, phrases, tune) {
+    let line = 0;
+    byId(name).addEventListener('click', event => {
+      celebrateFriend(event.currentTarget, phrases[line++ % phrases.length], tune);
+      playFriend(name);
+    });
+  }
+  greet('bunny', birthday.bunny, [81,86,90]);
+  greet('melody', birthday.melody, [86,90,93,90]);
 
   for (const bunch of party.querySelectorAll('[data-balloons]')) {
     bunch.addEventListener('click', () => {
@@ -317,6 +385,7 @@
   party.addEventListener('pointermove', event => {
     if (event.isPrimary && scene !== 'show') effects.trace(event.clientX, event.clientY);
   }, { passive: true });
+  loadMotion();
   change('day');
   lightCandles();
 })();

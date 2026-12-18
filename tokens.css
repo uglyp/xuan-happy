@@ -26,6 +26,7 @@
   --color-paper-3: oklch(92% .052 3);
   --color-ink: oklch(38% .089 358);
   --color-ink-2: oklch(46% .119 3);
+  --color-jam: oklch(52% .205 10);
   --color-muted: oklch(45% .09 358);
   --color-accent: oklch(55% .217 6);
   --color-accent-ink: oklch(99% .009 16);
