@@ -123,8 +123,10 @@
     stage.inert = show;
     party.querySelector('.heading').setAttribute('aria-hidden', String(!day));
     party.querySelector('.balloons').inert = !day;
-    const label = day ? '许个愿吧' : wishing ? '吹灭蜡烛' : '拆开我的信';
+    const label = day ? '许个愿吧' : wishing ? '吹灭生日蜡烛' : '拆开我的信';
     action.querySelector('span').textContent = label;
+    action.setAttribute('aria-label', label);
+    action.setAttribute('aria-describedby', day ? 'hint' : 'scene-subtitle');
     action.querySelector('use').setAttribute('href', day ? '#wand-icon' : wishing ? '#wind-icon' : '#letter-icon');
     cake.setAttribute('aria-label', day ? '对着蛋糕许愿' : wishing ? '吹灭生日蜡烛' : '再放一朵烟花');
     if (finale) action.focus({ preventScroll: true });

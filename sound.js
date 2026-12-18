@@ -46,8 +46,8 @@ class BirthdaySound {
     const active = this.wanted && !this.song.paused;
     const label = this.listening ? '吹气时音乐已暂停' : active ? '暂停音乐' : '播放音乐';
     this.button.setAttribute('aria-pressed', String(active));
-    this.button.setAttribute('aria-label', label);
-    this.button.title = label;
+    this.button.setAttribute('aria-label', label + '，按 M 键切换');
+    this.button.title = label + '（按 M 键切换）';
   }
 
   updateVolume() {
