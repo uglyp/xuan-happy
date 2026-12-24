@@ -31,11 +31,14 @@
   let nextFriend = 0;
 
   document.documentElement.classList.add('js');
-  document.title = birthday.nickname + '，十八岁生日快乐！';
-  byId('greeting').textContent = birthday.nickname + '，18 岁生日快乐！';
+  document.title = birthday.nickname + '，' + birthday.age + '岁生日快乐！';
+  byId('greeting').textContent = birthday.nickname + '，' + birthday.age + ' 岁生日快乐！';
+  document.querySelector('meta[name="description"]').content =
+    '生日伙伴陪' + birthday.nickname + '过 ' + birthday.age + ' 岁生日。点开礼盒，读一读藏在蝴蝶结里的 ' + birthday.notes.length + ' 句悄悄话。';
   stage.querySelector('.cake-mark').textContent = birthday.monogram;
-  byId('letter-title').textContent = '写给十八岁的' + birthday.nickname;
+  byId('letter-title').textContent = '写给' + birthday.age + '岁的' + birthday.nickname;
   byId('keepsake').querySelector('a').download = byId('letter-title').textContent + '.png';
+  byId('keepsake').setAttribute('aria-label', birthday.age + '岁生日纪念卡');
   byId('secret-heading').textContent = '给' + birthday.nickname + '的 ' + birthday.notes.length + ' 句悄悄话';
   for (const portrait of portraits) {
     const copy = portrait.cloneNode();

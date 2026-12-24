@@ -5,7 +5,7 @@
   const dialog = document.getElementById('keepsake');
   const photo = new Image();
   photo.className = 'postcard';
-  photo.alt = '邦尼兔、美乐蒂和 Hello Kitty 陪' + birthday.nickname + '过十八岁生日';
+  photo.alt = '生日伙伴陪' + birthday.nickname + '过' + birthday.age + '岁生日';
   const status = document.querySelector('.save-status');
   const link = dialog.querySelector('a');
   const font = '"Chiron GoRound TC", "PingFang SC", "Microsoft YaHei", sans-serif';

@@ -332,6 +332,8 @@
   font-size: 3.32cqw;
   font-weight: 870;
   line-height: 1;
+  white-space: nowrap;
+  letter-spacing: -.08em;
   text-shadow: 0 .035em var(--color-glass), 0 -.035em var(--color-shadow);
 }
 .whisper {
