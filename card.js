@@ -60,7 +60,8 @@
     const stageHeight = stageWidth * stage.naturalHeight / stage.naturalWidth;
     const stageLeft = (w-stageWidth)/2;
     const panelTop = Math.round(stageTop + stageHeight*.96 + 42);
-    const h = canvas.height = panelTop + 268 + body;
+    const signatureGap = 40;
+    const h = canvas.height = panelTop + 268 + body + signatureGap;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(sky, 0, 0, w, h);
     const paint = (src, x, y, width) => {
@@ -81,43 +82,40 @@
       ctx.closePath();
     }
     function drawCakeAge(text) {
-      const phone = stage.naturalWidth < 1800;
-      const plaqueWidth = stageWidth * (phone ? .23 : .205);
-      const plaqueHeight = stageHeight * .25;
+      const plaqueWidth = stageWidth * phone(stageStyles, 'age-width');
+      const plaqueHeight = plaqueWidth / parseFloat(stageStyles.getPropertyValue('--age-ratio'));
       const centerX = stageLeft + stageWidth / 2;
-      const centerY = stageTop + stageHeight * (phone ? .445 : .345);
       const left = centerX - plaqueWidth / 2;
-      const top = centerY - plaqueHeight / 2;
-      const radius = Math.min(plaqueWidth, plaqueHeight) * .22;
+      const top = stageTop + stageHeight * phone(stageStyles, 'age-top');
+      const radius = plaqueHeight * .23;
+      const inset = plaqueWidth * .042;
       ctx.save();
-      ctx.shadowColor = '#8f304c70';
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 9;
+      ctx.shadowColor = '#ab44553d';
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetY = 2;
       const plaque = ctx.createLinearGradient(left, top, left + plaqueWidth, top + plaqueHeight);
-      plaque.addColorStop(0, '#ff9eb8');
-      plaque.addColorStop(.54, '#f36f96');
-      plaque.addColorStop(1, '#e84f7d');
+      plaque.addColorStop(0, '#ff98a7');
+      plaque.addColorStop(.58, '#fa6986');
+      plaque.addColorStop(1, '#f85e7a');
       ctx.fillStyle = plaque;
       roundedRect(left, top, plaqueWidth, plaqueHeight, radius);
       ctx.fill();
       ctx.shadowColor = 'transparent';
-      ctx.lineWidth = Math.max(3, plaqueWidth * .016);
-      ctx.strokeStyle = '#fffaf0';
-      roundedRect(left, top, plaqueWidth, plaqueHeight, radius);
+      ctx.lineWidth = plaqueWidth * .024;
+      ctx.strokeStyle = '#ffead4';
+      roundedRect(left + inset, top + inset, plaqueWidth - 2*inset, plaqueHeight - 2*inset, radius - inset);
       ctx.stroke();
-      ctx.fillStyle = '#fff4df';
+      ctx.fillStyle = '#fff5e4';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      let size = plaqueHeight * .64;
-      ctx.font = '850 ' + size + 'px ' + font;
-      while (ctx.measureText(text).width > plaqueWidth * .82 && size > 18) {
-        size -= 1;
-        ctx.font = '850 ' + size + 'px ' + font;
-      }
-      ctx.shadowColor = '#b63b5c';
+      ctx.textBaseline = 'alphabetic';
+      const size = plaqueWidth * Math.min(.58, 1.24 / Array.from(text).length);
+      ctx.font = '870 ' + size + 'px ' + font;
+      const metrics = ctx.measureText(text);
+      const baseline = top + (plaqueHeight + metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2;
+      ctx.shadowColor = '#cf435f';
       ctx.shadowBlur = 2;
-      ctx.shadowOffsetY = 4;
-      ctx.fillText(text, centerX, centerY);
+      ctx.shadowOffsetY = 3;
+      ctx.fillText(text, centerX, baseline, plaqueWidth * .82);
       ctx.restore();
     }
     paint(lights, -107, -13, 390);
@@ -168,24 +166,27 @@
     drawFriend(bunny);
     drawFriend(melody);
     paint(stage, stageLeft, stageTop, stageWidth);
-    drawCakeAge(birthday.age);
-    drawFriend(kitty);
     const stageStyles = getComputedStyle(document.querySelector('.stage'));
+    if (!document.querySelector('.age-mark').hidden) drawCakeAge(birthday.age);
+    drawFriend(kitty);
     ctx.save();
     ctx.font = '870 48px ' + font;
     ctx.fillStyle = '#c01d50';
     ctx.textBaseline = 'middle';
     ctx.fillText(birthday.monogram, w/2, stageTop + stageHeight * phone(stageStyles, 'mark-top'));
     ctx.restore();
+    const flameWidth = stageWidth * phone(stageStyles, 'flame-width');
+    const flameHeight = flameWidth * flame.naturalHeight / flame.naturalWidth;
     for (const wick of ['wick-one', 'wick-eight']) {
       const pin = stageLeft + stageWidth * phone(stageStyles, wick);
       const base = stageTop + stageHeight * phone(stageStyles, 'wick-top');
-      const glow = ctx.createRadialGradient(pin, base-30, 0, pin, base-30, 63);
-      glow.addColorStop(0, '#ffad24ca');
+      const middle = base - flameHeight / 2;
+      const glow = ctx.createRadialGradient(pin, middle, 0, pin, middle, flameHeight);
+      glow.addColorStop(0, '#ffad2480');
       glow.addColorStop(1, '#ffb73800');
       ctx.fillStyle = glow;
-      ctx.fillRect(pin-64,base-94,128,128);
-      paint(flame, pin-16, base-57, 32);
+      ctx.fillRect(pin-flameHeight, middle-flameHeight, 2*flameHeight, 2*flameHeight);
+      paint(flame, pin-flameWidth/2, base-flameHeight, flameWidth);
     }
 
     ctx.save();
@@ -219,6 +220,7 @@
       }
       y += gap;
     }
+    y += signatureGap;
     ctx.textAlign = 'right';
     ctx.font = '750 41px ' + font;
     ctx.fillStyle = '#a92b57';

@@ -36,9 +36,10 @@
   byId('greeting').textContent = birthday.nickname + '，' + birthday.age + ' 岁生日快乐！';
   document.querySelector('meta[name="description"]').content =
     '生日伙伴陪' + birthday.nickname + '过 ' + birthday.age + ' 岁生日。点开礼盒，读一读藏在蝴蝶结里的 ' + birthday.notes.length + ' 句悄悄话。';
-  ageMark.textContent = birthday.age;
-  ageMark.dataset.age = birthday.age;
-  ageMark.style.setProperty('--age-length', Math.max(1, Array.from(birthday.age).length));
+  // 横竖屏的蛋糕原图都已带有立体「18」蜡烛，只有定制年龄需要覆盖数字。
+  ageMark.firstElementChild.textContent = birthday.age;
+  ageMark.hidden = birthday.age === '18';
+  ageMark.style.setProperty('--age-length', Array.from(birthday.age).length);
   stage.querySelector('.cake-mark').textContent = birthday.monogram;
   byId('letter-title').textContent = '写给' + birthday.age + '岁的' + birthday.nickname;
   byId('keepsake').querySelector('a').download = byId('letter-title').textContent + '.png';

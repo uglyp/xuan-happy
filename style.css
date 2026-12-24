@@ -168,13 +168,18 @@
   pointer-events: none;
   transition: transform 1.4s var(--ease-in-out);
   transform-origin: 50% 86%;
-  --wick-top: 24.25%;
+  /* 火焰底部略微叠住烛芯，缩放和摆动时也能保持衔接。 */
+  --wick-top: 24.42%;
   --wick-one: 47.41%;
   --wick-eight: 52.94%;
-  --flame-width: 2.05%;
-  --phone-wick-top: 36.14%;
+  --flame-width: 1.9%;
+  --phone-flame-width: 2.46%;
+  --phone-wick-top: 36.28%;
   --phone-wick-one: 46.64%;
   --phone-wick-eight: 53.80%;
+  --phone-age-top: 36.95%;
+  --phone-age-width: 16.9%;
+  --age-ratio: 1.46;
   --phone-mark-top: 73.30%;
 }
 .stage-floor {
@@ -199,28 +204,31 @@
   position: absolute;
   z-index: 3;
   left: 50%;
-  top: 34.5%;
-  width: 20.5%;
-  height: 25%;
+  top: 25.25%;
+  width: 13.05%;
+  aspect-ratio: var(--age-ratio);
+  container-type: inline-size;
+  transform: translateX(-50%);
+  border-radius: 16% / 23%;
+  background: linear-gradient(155deg, #ff98a7, #fa6986 58%, #f85e7a);
+  box-shadow: 0 .16cqw .22cqw #ab44553d, inset 0 .1cqw .14cqw #ffd6bb;
+  transition: filter var(--dimming) var(--ease-in-out);
+}
+.age-mark span {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 .18em;
+  position: absolute;
+  inset: 4% 3%;
   overflow: hidden;
-  transform: translate(-50%, -50%) rotate(-1deg);
-  border: .32cqw solid var(--color-icing);
-  border-radius: 38% 38% 44% 44%;
-  background: linear-gradient(145deg, #ff9eb8 0%, #f36f96 54%, #e84f7d 100%);
-  box-shadow: 0 .08em .16em #8f304c70, inset 0 .05em .08em #ffdbe5a8;
-  color: var(--color-cream);
-  font-size: clamp(1.4rem, calc(16cqw / var(--age-length, 2)), 8rem);
+  border: 2.4cqw solid #ffead4;
+  border-radius: 14% / 21%;
+  color: #fff5e4;
+  font-size: min(58cqw, calc(124cqw / var(--age-length, 2)));
   font-weight: 870;
   line-height: 1;
-  letter-spacing: -.06em;
   white-space: nowrap;
-  text-shadow: 0 .055em .04em #b63b5c, 0 -.025em 0 #fff;
-  pointer-events: none;
-  transition: filter var(--dimming) var(--ease-in-out);
+  text-shadow: 0 .04em .04em #cf435f;
 }
 .friend {
   position: absolute;
@@ -333,7 +341,7 @@
 .flame::before {
   content: "";
   position: absolute;
-  inset: -76% -175% -34%;
+  inset: -56% -160% -54%;
   background: radial-gradient(ellipse, var(--color-fire), var(--color-glow) 26%, transparent 69%);
   opacity: .36;
   transition: opacity var(--dimming) var(--ease-in-out);
@@ -511,13 +519,13 @@
     --wick-top: var(--phone-wick-top);
     --wick-one: var(--phone-wick-one);
     --wick-eight: var(--phone-wick-eight);
-    --flame-width: 2.67%;
+    --flame-width: var(--phone-flame-width);
   }
   .sky { background-image: url("./assets/phone-sky.webp"); }
   .dusk { background-image: url("./assets/phone-sky-dark.webp"); }
   .friend { left: var(--phone-x); top: var(--phone-bottom); width: var(--phone-size); }
   .cake { left: 30.5%; top: 44%; width: 38.8%; height: 42%; }
-  .age-mark { top: 44.5%; width: 23%; height: 25%; }
+  .age-mark { top: var(--phone-age-top); width: var(--phone-age-width); }
   .cake-mark { top: var(--phone-mark-top); font-size: 4.2cqw; }
   .cake-shadow { top: 86.5%; width: 47%; }
   .gift { left: 6.8%; top: 69%; width: 12%; height: 20%; }
@@ -634,7 +642,8 @@
 .party:not([data-scene="day"]) .stage-floor { opacity: .25; }
 .party:not([data-scene="day"]) :is(.cake-shadow, .gift-shadow, .friend-shadow) { opacity: .63; }
 .party:not([data-scene="day"]) .friend-art { filter: brightness(.71) saturate(.9) sepia(.09); }
-.party:not([data-scene="day"]) .age-mark { filter: brightness(.72) saturate(.9); }
+.party:not([data-scene="day"]) .age-mark { filter: brightness(.93) saturate(1.12) hue-rotate(9deg); }
+.party[data-scene="show"] .age-mark { filter: brightness(.6); }
 .party:not([data-scene="day"]) .garlands { opacity: .39; }
 .js .party:not([data-scene="day"]) .heading { opacity: 0; transform: translateY(-8%); }
 .js .party:not([data-scene="day"]) .balloons { opacity: 0; transform: translateY(-36%); }
