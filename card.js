@@ -67,6 +67,59 @@
       const img = typeof src === 'string' ? document.querySelector(src) : src;
       ctx.drawImage(img, x, y, width, width * img.naturalHeight / img.naturalWidth);
     };
+    function roundedRect(x, y, width, height, radius) {
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x, y, width, height, radius);
+        return;
+      }
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + width, y, x + width, y + height, radius);
+      ctx.arcTo(x + width, y + height, x, y + height, radius);
+      ctx.arcTo(x, y + height, x, y, radius);
+      ctx.arcTo(x, y, x + width, y, radius);
+      ctx.closePath();
+    }
+    function drawCakeAge(text) {
+      const phone = stage.naturalWidth < 1800;
+      const plaqueWidth = stageWidth * (phone ? .23 : .205);
+      const plaqueHeight = stageHeight * .25;
+      const centerX = stageLeft + stageWidth / 2;
+      const centerY = stageTop + stageHeight * (phone ? .445 : .345);
+      const left = centerX - plaqueWidth / 2;
+      const top = centerY - plaqueHeight / 2;
+      const radius = Math.min(plaqueWidth, plaqueHeight) * .22;
+      ctx.save();
+      ctx.shadowColor = '#8f304c70';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 9;
+      const plaque = ctx.createLinearGradient(left, top, left + plaqueWidth, top + plaqueHeight);
+      plaque.addColorStop(0, '#ff9eb8');
+      plaque.addColorStop(.54, '#f36f96');
+      plaque.addColorStop(1, '#e84f7d');
+      ctx.fillStyle = plaque;
+      roundedRect(left, top, plaqueWidth, plaqueHeight, radius);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.lineWidth = Math.max(3, plaqueWidth * .016);
+      ctx.strokeStyle = '#fffaf0';
+      roundedRect(left, top, plaqueWidth, plaqueHeight, radius);
+      ctx.stroke();
+      ctx.fillStyle = '#fff4df';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let size = plaqueHeight * .64;
+      ctx.font = '850 ' + size + 'px ' + font;
+      while (ctx.measureText(text).width > plaqueWidth * .82 && size > 18) {
+        size -= 1;
+        ctx.font = '850 ' + size + 'px ' + font;
+      }
+      ctx.shadowColor = '#b63b5c';
+      ctx.shadowBlur = 2;
+      ctx.shadowOffsetY = 4;
+      ctx.fillText(text, centerX, centerY);
+      ctx.restore();
+    }
     paint(lights, -107, -13, 390);
     ctx.save();
     ctx.translate(w, 0);
@@ -115,6 +168,7 @@
     drawFriend(bunny);
     drawFriend(melody);
     paint(stage, stageLeft, stageTop, stageWidth);
+    drawCakeAge(birthday.age);
     drawFriend(kitty);
     const stageStyles = getComputedStyle(document.querySelector('.stage'));
     ctx.save();

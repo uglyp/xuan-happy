@@ -14,6 +14,7 @@
   const controlBar = party.querySelector('.controls');
   const stage = party.querySelector('.stage');
   const candles = stage.querySelector('.candles');
+  const ageMark = stage.querySelector('.age-mark');
   const wicks = [...candles.querySelectorAll('.wick')];
   const friends = [...stage.querySelectorAll('.friend')];
   const sheets = new Map(friends.map(friend => [friend.dataset.friend, friend.querySelector('.friend-poses')]));
@@ -35,6 +36,9 @@
   byId('greeting').textContent = birthday.nickname + '，' + birthday.age + ' 岁生日快乐！';
   document.querySelector('meta[name="description"]').content =
     '生日伙伴陪' + birthday.nickname + '过 ' + birthday.age + ' 岁生日。点开礼盒，读一读藏在蝴蝶结里的 ' + birthday.notes.length + ' 句悄悄话。';
+  ageMark.textContent = birthday.age;
+  ageMark.dataset.age = birthday.age;
+  ageMark.style.setProperty('--age-length', Math.max(1, Array.from(birthday.age).length));
   stage.querySelector('.cake-mark').textContent = birthday.monogram;
   byId('letter-title').textContent = '写给' + birthday.age + '岁的' + birthday.nickname;
   byId('keepsake').querySelector('a').download = byId('letter-title').textContent + '.png';
@@ -204,7 +208,7 @@
     candles.setAttribute('data-blown', '');
     change('show');
     sound.breeze();
-    effects.celebrate(bases, birthday.monogram);
+    effects.celebrate(bases, birthday.age, birthday.nickname);
     later(reduced.matches ? 50 : 955, () => sound.notes([69,74,78,81,86,90], .106,.064));
     later(reduced.matches ? 200 : 5370, () => change('love'));
   }
@@ -265,7 +269,7 @@
       change('show');
       later(2370, () => change('love'));
     }
-    effects.dedication(birthday.monogram);
+    effects.dedication(birthday.nickname);
     sound.notes([78,81,86,90,93],.105);
   });
   byId('back').addEventListener('click', reset);

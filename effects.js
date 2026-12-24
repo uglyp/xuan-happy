@@ -241,24 +241,37 @@ class BirthdayEffects {
     }
   }
 
-  // 数字的每一粒亮点独立出现，然后像流星一样散开。
-  eighteen(y, delay) {
-    const pts = [];
-    const line = (a, b, count) => {
-      for (let i = 0; i < count; i++) {
-        const u = i / count;
-        pts.push([a[0]*(1-u) + b[0]*u, a[1]*(1-u) + b[1]*u]);
+  // 把年龄采样成亮点，让烟花中的数字也跟随 URL 参数变化。
+  ageText(text, y, delay) {
+    this.lettering(this.textPoints(text, 98), y, delay);
+  }
+
+  textPoints(text, maxWidth = 98) {
+    const stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 128;
+    const brush = stamp.getContext('2d');
+    if (!brush) return [];
+    const family = getComputedStyle(document.body).fontFamily;
+    let size = 96;
+    brush.textAlign = 'center';
+    brush.textBaseline = 'middle';
+    do {
+      brush.font = '680 ' + size + 'px ' + family;
+      size -= 2;
+    } while (brush.measureText(text).width > maxWidth && size > 18);
+    brush.font = '680 ' + (size + 2) + 'px ' + family;
+    brush.fillStyle = '#fff';
+    brush.fillText(text, 64, 64);
+    const pixels = brush.getImageData(0, 0, 128, 128).data;
+    const points = [];
+    for (let row = 0; row < 128; row += 4) {
+      for (let column = 0; column < 128; column += 4) {
+        if (pixels[(row * 128 + column) * 4 + 3] > 126) {
+          points.push([(column - 64) / 72, (row - 64) / 72]);
+        }
       }
-    };
-    line([-.77, -.28], [-.435, -.54], 10);
-    line([-.435, -.54], [-.435, .56], 27);
-    line([-.695, .56], [-.186, .56], 13);
-    for (let k = 0; k < 90; k++) {
-      const top = k < 41;
-      const phi = fullTurn * (top ? k/41 : (k-41)/49);
-      pts.push([.307 + (top ? .281 : .334)*Math.cos(phi), (top ? -.29 : .262) + (top ? .254 : .304)*Math.sin(phi)]);
     }
-    this.lettering(pts, y, delay);
+    return points;
   }
 
   lettering(points, center, delay) {
@@ -285,38 +298,30 @@ class BirthdayEffects {
     });
   }
 
-  dedication(monogram, delay = 0) {
+  dedication(nickname, delay = 0) {
     const portrait = this.width < this.height;
     const center = portrait ? .285 : .209;
     if (this.reducedMotion.matches) {
       const ctx = this.back;
       if (!ctx) return;
       ctx.save();
-      ctx.font = '760 ' + this.unit*.073 + 'px ' + getComputedStyle(document.body).fontFamily;
+      const family = getComputedStyle(document.body).fontFamily;
+      let size = this.unit * .073;
+      ctx.font = '760 ' + size + 'px ' + family;
+      while (ctx.measureText(nickname).width > this.width * .18 && size > 18) {
+        size -= 1;
+        ctx.font = '760 ' + size + 'px ' + family;
+      }
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.shadowColor = '#ffbb48';
       ctx.shadowBlur = 12;
       ctx.fillStyle = '#fff4c4';
-      ctx.fillText(monogram, this.width/2, this.height*(portrait ? .338 : .281));
+      ctx.fillText(nickname, this.width/2, this.height*(portrait ? .338 : .281));
       ctx.restore();
       return;
     }
-    const stamp = document.createElement('canvas');
-    stamp.width = stamp.height = 112;
-    const brush = stamp.getContext('2d');
-    if (!brush) return;
-    brush.font = '680 96px ' + getComputedStyle(document.body).fontFamily;
-    brush.textAlign = 'center';
-    brush.textBaseline = 'middle';
-    brush.fillText(monogram,56,56);
-    const pixels = brush.getImageData(0,0,112,112).data;
-    const points = [];
-    for (let row = 0; row < 112; row += 4) {
-      for (let column = 0; column < 112; column += 4) {
-        if (pixels[(row*112+column)*4+3] > 126) points.push([(column-56)/72,(row-56)/72]);
-      }
-    }
+    const points = this.textPoints(nickname, 98);
     this.burst(.5,center,portrait ? .264 : .213,this.rose,delay,'heart');
     this.lettering(points,center-.006,delay+.13);
   }
@@ -422,12 +427,12 @@ class BirthdayEffects {
     this.burst(x,y,.16,shade,.61, Math.random()<.52 ? 'heart' : 'round');
   }
 
-  celebrate(wicks, monogram) {
+  celebrate(wicks, age, nickname) {
     this.clear();
     if (this.reducedMotion.matches) {
       this.burst(.18,.33,.142,this.gold);
       this.burst(.82,.33,.15,this.rose,0,'heart');
-      this.dedication(monogram);
+      this.dedication(nickname);
       return;
     }
     const center = this.width < this.height ? .285 : .209;
@@ -437,8 +442,8 @@ class BirthdayEffects {
     this.burst(left,.26,.171,this.gold,.71);
     this.burst(1-left,.245,.174,this.violet,.896);
     this.burst(.5,center,this.width < this.height ? .264 : .213,this.rose,1.036,'heart');
-    this.eighteen(center,1.14);
-    this.dedication(monogram,3.04);
+    this.ageText(age,center,1.14);
+    this.dedication(nickname,3.04);
     this.burst(.094,.5,.127,this.rose,1.67);
     this.burst(.911,.476,.147,this.mint,1.93);
     this.burst(left+.063,.13,.114,this.violet,2.52);

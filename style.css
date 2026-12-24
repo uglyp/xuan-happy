@@ -195,6 +195,33 @@
 .ensemble { z-index: 2; transition: opacity var(--dimming) var(--ease-in-out); }
 .candles { z-index: 4; }
 .evening { opacity: 0; }
+.age-mark {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 34.5%;
+  width: 20.5%;
+  height: 25%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 .18em;
+  overflow: hidden;
+  transform: translate(-50%, -50%) rotate(-1deg);
+  border: .32cqw solid var(--color-icing);
+  border-radius: 38% 38% 44% 44%;
+  background: linear-gradient(145deg, #ff9eb8 0%, #f36f96 54%, #e84f7d 100%);
+  box-shadow: 0 .08em .16em #8f304c70, inset 0 .05em .08em #ffdbe5a8;
+  color: var(--color-cream);
+  font-size: clamp(1.4rem, calc(16cqw / var(--age-length, 2)), 8rem);
+  font-weight: 870;
+  line-height: 1;
+  letter-spacing: -.06em;
+  white-space: nowrap;
+  text-shadow: 0 .055em .04em #b63b5c, 0 -.025em 0 #fff;
+  pointer-events: none;
+  transition: filter var(--dimming) var(--ease-in-out);
+}
 .friend {
   position: absolute;
   z-index: 1;
@@ -490,6 +517,7 @@
   .dusk { background-image: url("./assets/phone-sky-dark.webp"); }
   .friend { left: var(--phone-x); top: var(--phone-bottom); width: var(--phone-size); }
   .cake { left: 30.5%; top: 44%; width: 38.8%; height: 42%; }
+  .age-mark { top: 44.5%; width: 23%; height: 25%; }
   .cake-mark { top: var(--phone-mark-top); font-size: 4.2cqw; }
   .cake-shadow { top: 86.5%; width: 47%; }
   .gift { left: 6.8%; top: 69%; width: 12%; height: 20%; }
@@ -606,6 +634,7 @@
 .party:not([data-scene="day"]) .stage-floor { opacity: .25; }
 .party:not([data-scene="day"]) :is(.cake-shadow, .gift-shadow, .friend-shadow) { opacity: .63; }
 .party:not([data-scene="day"]) .friend-art { filter: brightness(.71) saturate(.9) sepia(.09); }
+.party:not([data-scene="day"]) .age-mark { filter: brightness(.72) saturate(.9); }
 .party:not([data-scene="day"]) .garlands { opacity: .39; }
 .js .party:not([data-scene="day"]) .heading { opacity: 0; transform: translateY(-8%); }
 .js .party:not([data-scene="day"]) .balloons { opacity: 0; transform: translateY(-36%); }
