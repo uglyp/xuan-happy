@@ -26,6 +26,7 @@
     <symbol id="next-icon" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="reset-icon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
     <symbol id="letter-icon" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3.5"/><path d="m3 7 7.5 5.7a2.6 2.6 0 0 0 3 0L21 7"/></symbol>
+    <symbol id="gift-icon" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="5" rx="1.6"/><path d="M4 13v7a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 20v-7M12 8v13M12 8C11 1 5 1 5 5c0 2 2 3 7 3Zm0 0c1-7 7-7 7-3 0 2-2 3-7 3Z"/></symbol>
     <symbol id="save-icon" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/></symbol>
     <symbol id="spark-icon" viewBox="0 0 24 24"><path d="M12 0C10 9 10 10 0 12c10 2 10 3 12 12 2-9 2-10 12-12C14 10 14 9 12 0Z" fill="currentColor" stroke="none"/></symbol>
   </svg>
@@ -116,7 +117,11 @@
         <svg aria-hidden="true"><use href="#wand-icon"/></svg>
         <span>许个愿吧</span>
       </button>
-      <p class="hint" id="hint"><svg aria-hidden="true"><use href="#tap-icon"/></svg>点点三位朋友，看看它们会做什么</p>
+      <button class="open-gift" id="open-gift" type="button" aria-haspopup="dialog" aria-controls="surprise">
+        <svg aria-hidden="true"><use href="#gift-icon"/></svg>
+        拆开礼盒
+      </button>
+      <p class="hint" id="hint"><svg aria-hidden="true"><use href="#tap-icon"/></svg>点点小伙伴，听听他们的祝福</p>
       <button class="quiet" id="blow" type="button" hidden>
         <svg aria-hidden="true"><use href="#mic-icon"/></svg>
         <span>试试对着麦克风吹气</span>
@@ -148,7 +153,10 @@
       <p id="secret-message" aria-live="polite"></p>
       <div class="note-nav">
         <button class="round" type="button" id="prev" aria-label="上一句"><svg aria-hidden="true"><use href="#back-icon"/></svg></button>
-        <span id="counter"></span>
+        <div class="note-progress">
+          <span id="counter"></span>
+          <div class="track" aria-hidden="true"></div>
+        </div>
         <button class="round" type="button" id="next" aria-label="下一句" autofocus><svg aria-hidden="true"><use href="#next-icon"/></svg></button>
       </div>
     </div>

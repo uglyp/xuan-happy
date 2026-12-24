@@ -167,6 +167,7 @@
     byId('scene-title').textContent = title;
     byId('scene-subtitle').textContent = wishing ? '闭上眼睛，想好了就吹灭蜡烛' : finale ? '往后的每一年，都想陪你吹蜡烛。' : '';
     byId('hint').hidden = !day;
+    byId('open-gift').hidden = !day;
     byId('blow').hidden = !wishing || !breath.available;
     byId('replay').hidden = !finale;
     byId('back').hidden = day || finale;
@@ -229,6 +230,7 @@
     const n = birthday.notes.length;
     byId('secret-message').textContent = birthday.notes[note];
     byId('counter').textContent = (note+1) + ' / ' + n;
+    gift.style.setProperty('--progress', (note + 1) / n);
     const current = birthday.envelopes[note] || 'bunny';
     for (const portrait of portraits) portrait.hidden = portrait.dataset.portrait !== current;
   }
@@ -280,6 +282,7 @@
     open(gift);
   }
   byId('gift').addEventListener('click', openGift);
+  byId('open-gift').addEventListener('click', openGift);
   byId('kitty').addEventListener('click', event => {
     if (reduced.matches) return openGift();
     hideWhisper();
@@ -289,18 +292,29 @@
   });
   byId('prev').addEventListener('click', () => flip(-1));
   byId('next').addEventListener('click', () => flip(1));
+  const noteSheet = gift.querySelector('.note');
+  const message = byId('secret-message');
   let touchStart;
-  gift.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.target.closest('button')) return;
+  noteSheet.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+    noteSheet.setPointerCapture(event.pointerId);
     touchStart = {x: event.clientX, y: event.clientY, id: event.pointerId};
   });
-  gift.addEventListener('pointercancel', () => { touchStart = null; });
-  gift.addEventListener('pointerup', event => {
+  noteSheet.addEventListener('pointermove', event => {
+    if (touchStart?.id !== event.pointerId || reduced.matches) return;
+    const dx = event.clientX - touchStart.x;
+    message.style.translate = Math.max(-28, Math.min(28, dx * .35)) + 'px';
+  });
+  noteSheet.addEventListener('lostpointercapture', event => {
+    if (touchStart?.id !== event.pointerId) return;
+    message.style.removeProperty('translate');
+    touchStart = null;
+  });
+  noteSheet.addEventListener('pointerup', event => {
     if (touchStart?.id !== event.pointerId) return;
     const dx = event.clientX - touchStart.x;
     const dy = event.clientY - touchStart.y;
     if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)*1.5) flip(dx < 0 ? 1 : -1);
-    touchStart = null;
   });
 
   for (const dialog of [gift, letter]) {
