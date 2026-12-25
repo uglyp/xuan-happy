@@ -5,6 +5,8 @@
   const action = byId('action');
   const gift = byId('surprise');
   const letter = byId('letter');
+  const notePosition = byId('note-position');
+  const message = byId('secret-message');
   const portraits = [...gift.querySelectorAll('[data-portrait]')];
   const cake = byId('cake');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,7 +45,9 @@
   stage.querySelector('.cake-mark').textContent = birthday.monogram;
   byId('letter-title').textContent = '写给' + birthday.age + '岁的' + birthday.nickname;
   byId('keepsake').querySelector('a').download = byId('letter-title').textContent + '.png';
-  byId('keepsake').setAttribute('aria-label', birthday.age + '岁生日纪念卡');
+  byId('card-title').textContent = birthday.age + ' 岁生日纪念卡';
+  notePosition.max = birthday.notes.length;
+  notePosition.disabled = birthday.notes.length < 2;
   byId('secret-heading').textContent = '给' + birthday.nickname + '的 ' + birthday.notes.length + ' 句悄悄话';
   for (const portrait of portraits) {
     const copy = portrait.cloneNode();
@@ -228,9 +232,12 @@
 
   function noteText() {
     const n = birthday.notes.length;
-    byId('secret-message').textContent = birthday.notes[note];
+    message.textContent = birthday.notes[note];
+    message.scrollTop = 0;
     byId('counter').textContent = (note+1) + ' / ' + n;
-    gift.style.setProperty('--progress', (note + 1) / n);
+    notePosition.value = note + 1;
+    notePosition.style.setProperty('--fill', (100 * note / Math.max(1, n - 1)) + '%');
+    notePosition.setAttribute('aria-valuetext', '第 ' + (note + 1) + ' 句，共 ' + n + ' 句');
     const current = birthday.envelopes[note] || 'bunny';
     for (const portrait of portraits) portrait.hidden = portrait.dataset.portrait !== current;
   }
@@ -240,7 +247,7 @@
     noteText();
     sound.notes([74,78,81,86].slice(note%3,note%3+2),.086,.037);
     if (!reduced.matches) {
-      byId('secret-message').animate([
+      message.animate([
         { opacity: .1, transform: 'translateX(' + (14*direction) + 'px)' },
         { opacity: 1, transform: 'translateX(0)' }
       ], { duration: 270, easing: 'ease-out' });
@@ -255,7 +262,7 @@
     sound.updateVolume();
     sound.notes(dialog === gift ? [81,86,90,93] : [74,78,81,86,81], .11);
     dialog.showModal();
-    dialog.scrollTop = 0;
+    if (dialog === letter) letter.querySelector('.paper').scrollTop = 0;
   }
 
   function main() {
@@ -293,10 +300,13 @@
   byId('prev').addEventListener('click', () => flip(-1));
   byId('next').addEventListener('click', () => flip(1));
   const noteSheet = gift.querySelector('.note');
-  const message = byId('secret-message');
+  notePosition.addEventListener('input', () => {
+    note = notePosition.valueAsNumber - 1;
+    noteText();
+  });
   let touchStart;
   noteSheet.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+    if (!event.isPrimary || event.button !== 0 || event.target.closest('.note-nav')) return;
     noteSheet.setPointerCapture(event.pointerId);
     touchStart = {x: event.clientX, y: event.clientY, id: event.pointerId};
   });
@@ -389,6 +399,7 @@
     if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return;
     if (e.key.toLowerCase() === 'm') return byId('music').click();
     if (gift.open) {
+      if (e.target === notePosition) return;
       if (e.key === 'ArrowLeft') flip(-1);
       if (e.key === 'ArrowRight') flip(1);
       return;

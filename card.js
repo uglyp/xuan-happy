@@ -3,6 +3,7 @@
   'use strict';
   const make = document.getElementById('save');
   const dialog = document.getElementById('keepsake');
+  const preview = dialog.querySelector('.card-preview');
   const photo = new Image();
   photo.className = 'postcard';
   photo.alt = '生日伙伴陪' + birthday.nickname + '过' + birthday.age + '岁生日';
@@ -194,8 +195,7 @@
     ctx.shadowColor = '#be577842';
     ctx.shadowOffsetY = 13;
     ctx.shadowBlur = 37;
-    ctx.beginPath();
-    ctx.roundRect(49, panelTop, w-98, h-panelTop-66, 45);
+    roundedRect(49, panelTop, w-98, h-panelTop-66, 45);
     ctx.fill();
     ctx.restore();
     ctx.save();
@@ -203,8 +203,7 @@
     ctx.lineWidth = 3;
     ctx.setLineDash([8, 12]);
     ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.roundRect(69, panelTop+20, w-138, h-panelTop-106, 32);
+    roundedRect(69, panelTop+20, w-138, h-panelTop-106, 32);
     ctx.stroke();
     ctx.restore();
     paint('.mail', 463, panelTop-42, 154);
@@ -255,10 +254,13 @@
       if (!link.hasAttribute('href')) {
         photo.src = await drawCard();
         await photo.decode();
-        dialog.prepend(photo);
+        preview.append(photo);
         link.href = photo.src;
       }
-      if (document.getElementById('letter').open) dialog.showModal();
+      if (document.getElementById('letter').open) {
+        dialog.showModal();
+        preview.scrollTop = 0;
+      }
     } catch {
       status.textContent = '这次没能生成图片。可以再试一次，也可以截图保留这封信。';
     } finally {

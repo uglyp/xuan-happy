@@ -153,17 +153,17 @@
       <p id="secret-message" aria-live="polite"></p>
       <div class="note-nav">
         <button class="round" type="button" id="prev" aria-label="上一句"><svg aria-hidden="true"><use href="#back-icon"/></svg></button>
-        <div class="note-progress">
+        <label class="note-progress">
           <span id="counter"></span>
-          <div class="track" aria-hidden="true"></div>
-        </div>
+          <input id="note-position" type="range" min="1" value="1" aria-label="跳到第几句" aria-controls="secret-message">
+        </label>
         <button class="round" type="button" id="next" aria-label="下一句" autofocus><svg aria-hidden="true"><use href="#next-icon"/></svg></button>
       </div>
     </div>
     <button type="button" class="close" aria-label="收起礼盒" data-close><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
   </dialog>
   <dialog id="letter" class="popup" aria-labelledby="letter-title">
-    <article class="paper">
+    <article class="paper" tabindex="0" aria-labelledby="letter-title">
       <div class="letter-art" aria-hidden="true">
         <img class="mail" src="assets/envelope.webp" alt="" width="579" height="380">
       </div>
@@ -178,12 +178,16 @@
     </article>
     <button type="button" class="close" aria-label="收好这封信" data-close autofocus><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
   </dialog>
-  <dialog id="keepsake" class="popup" aria-label="18岁生日纪念卡">
-    <a class="primary save" download="写给18岁的宝宝.png">
-      <svg aria-hidden="true"><use href="#save-icon"/></svg>
-      下载生日卡
-    </a>
-    <p>也可以长按图片保存</p>
+  <dialog id="keepsake" class="popup" aria-labelledby="card-title">
+    <h2 id="card-title">18 岁生日纪念卡</h2>
+    <div class="card-preview" role="region" aria-label="生日卡预览" tabindex="0"></div>
+    <div class="card-actions">
+      <a class="primary save" download="写给18岁的宝宝.png">
+        <svg aria-hidden="true"><use href="#save-icon"/></svg>
+        下载生日卡
+      </a>
+      <p>也可以长按图片保存</p>
+    </div>
     <button type="button" class="close" aria-label="返回生日信" autofocus><svg aria-hidden="true"><use href="#close-icon"/></svg></button>
   </dialog>
 </body>
